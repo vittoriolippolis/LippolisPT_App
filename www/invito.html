@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
   <title>Lippolis PT · Crea account</title>
+  <script src="installa-app.js?v=20261128-installa"></script>
   <style>
     *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;background:#edf5f2;color:#13211f;font:16px system-ui,sans-serif}
     main{width:min(100%,460px);padding:clamp(22px,6vw,36px);border:1px solid #d4e2de;border-radius:24px;background:white;box-shadow:0 16px 40px #143d2f14}
@@ -12,13 +13,24 @@
     form{display:grid;gap:14px;margin-top:20px}form[hidden]{display:none}label{display:grid;gap:5px;font-weight:650;font-size:14px}
     input{min-width:0;width:100%;padding:11px;border:1px solid #bfcfca;border-radius:10px;font:inherit}
     button{padding:12px;border:0;border-radius:10px;background:#12c7a2;color:#05241d;font:800 16px system-ui;cursor:pointer}
-    button:disabled{opacity:.6}p{font-size:14px;color:#425851;line-height:1.5}a{color:#087560}
+    button:disabled{opacity:.6}
+    .in-app{margin-top:16px;padding:14px;border-radius:14px;background:#e3f6f0;border:1px solid #b9e6d8}.in-app[hidden]{display:none}
+    .in-app p{margin:0 0 10px;color:#13211f}.in-app b{font-weight:600}
+    .in-app a{display:block;padding:12px;border-radius:10px;background:#12c7a2;color:#05241d;text-align:center;font-weight:600;text-decoration:none}
+    .in-app button{width:100%;margin-top:8px;background:transparent;border:1px solid #9fcfc1;font:500 15px system-ui;color:#13211f}
+    .in-app small{display:block;margin-top:8px;color:#425851;word-break:break-all}p{font-size:14px;color:#425851;line-height:1.5}a{color:#087560}
   </style>
 </head>
 <body>
   <main>
     <div class="brand">LIPPOLIS <span>PT</span></div>
     <h1>Crea il tuo account</h1>
+    <div class="in-app" id="inAppAvviso" hidden>
+      <p>Hai aperto il link dentro <b data-app></b>. Per installare poi l'app sulla Home, registrati da <b data-dove></b>: tocca qui sotto.</p>
+      <a href="#">Apri</a>
+      <button type="button">Copia il link</button>
+      <small></small>
+    </div>
     <form id="registration" hidden>
       <label>Nome<input name="firstName" autocomplete="given-name" maxlength="60" required></label>
       <label>Cognome<input name="lastName" autocomplete="family-name" maxlength="60" required></label>
