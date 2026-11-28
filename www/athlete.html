@@ -12,6 +12,7 @@
 <meta name="apple-mobile-web-app-title" content="LIPPOLIS PT">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
+<script src="installa-app.js?v=20261128-installa"></script>
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -483,6 +484,7 @@
   .nascita-card .nc-t small{display:block; font-size:12px; color:var(--muted); margin-top:2px;}
   .nascita-card .nc-go{color:var(--accent-ink);}
   .nascita-card .nc-go svg{width:16px; height:16px;}
+  .nascita-card.installa{border-color:var(--line-soft); background:var(--surface);}
   .pf-field.da-completare .pf-input{border-color:var(--accent);}
   .pf-field .pf-hint{display:block; font-size:12px; color:var(--accent-ink); margin-top:6px;}
   .pf-field.evidenzia .pf-input{animation:evidenziaCampo 1.6s var(--ease,ease) 1;}
@@ -1492,6 +1494,8 @@ button{transition:background-color .15s var(--ease), border-color .15s var(--eas
   // Data di nascita del cliente (la chiede la registrazione; chi era già iscritto la completa dal Profilo).
   function mancaNascita(){ const p=window.__LIPPOLIS_PROFILE__; return !!(p&&p.id&&!p.birthDate); }
   function maxNascita(){ const d=new Date(); d.setFullYear(d.getFullYear()-10); return d.toLocaleDateString('sv-SE'); }
+  const INST=()=>window.LippolisInstalla||null;
+  function apriInstalla(dopoReg){ const L=INST(); if(!L) return; L.apri({ email:window.__LIPPOLIS_PROFILE__?.email||'', titolo:dopoReg?"Ultimo passo: l'app sulla Home":"Metti l'app sulla Home" }); }
   function vaiNascita(){ showTab('profilo'); requestAnimationFrame(()=>{ const f=document.getElementById('pfNascita'); if(f){ f.closest('.pf-field')?.classList.add('evidenzia'); f.focus(); } }); }
   const NAV = [
     {id:'workout',  label:'Workout',             icon:I.dumbbell},
@@ -2034,9 +2038,11 @@ button{transition:background-color .15s var(--ease), border-color .15s var(--eas
         </section>`
       :`<section class="program-panel"><h2 class="program-title">${giorni.length?'Settimana completata':'Nessuna seduta questa settimana'}</h2>${giorni.length?'<div class="program-empty">Apri la settimana qui sotto per rivedere gli allenamenti.</div>':''}</section>`;
     const nascita=mancaNascita()?`<button type="button" class="nascita-card" id="nascitaCard"><span class="nc-i">${I.user}</span><span class="nc-t"><b>Aggiungi la tua data di nascita</b><small>Ti basta un attimo: tocca qui per inserirla nel Profilo.</small></span><span class="nc-go">${I.chevR}</span></button>`:'';
-    view.innerHTML=`${heading}<p class="program-caption">${esc(context)}</p>${nascita}${hero}${renderProgramWeeks(activeWeek)}${pdfButton('workout','Scarica la scheda in PDF')}`;
+    const installa=INST()?.daSuggerire?.()?`<button type="button" class="nascita-card installa" id="installaCard"><span class="nc-i">${I.download}</span><span class="nc-t"><b>Metti l'app sulla Home</b><small>Un tocco e la apri come un'app vera, con le notifiche.</small></span><span class="nc-go">${I.chevR}</span></button>`:'';
+    view.innerHTML=`${heading}<p class="program-caption">${esc(context)}</p>${installa}${nascita}${hero}${renderProgramWeeks(activeWeek)}${pdfButton('workout','Scarica la scheda in PDF')}`;
     bindPdfButton();
     const nc=document.getElementById('nascitaCard'); if(nc) nc.onclick=vaiNascita;
+    const ic=document.getElementById('installaCard'); if(ic) ic.onclick=()=>apriInstalla(false);
     const start=document.getElementById('startWorkout');
     if(start)start.onclick=()=>openDay(next);
     view.querySelectorAll('[data-week]').forEach(b=>b.onclick=()=>{
@@ -3588,6 +3594,7 @@ button{transition:background-color .15s var(--ease), border-color .15s var(--eas
 
       <div class="pf-sec">Impostazioni</div>
       <div class="pf-row"><div class="t">Tema scuro</div><button class="tgl${tema==='scuro'?' on':''}" id="pfTema"></button></div>
+      ${INST()?.serve?.()?`<div class="pf-link" id="pfInstalla" role="button" tabindex="0">${I.download} Installa l'app sulla Home</div>`:''}
       <details class="pf-fold" id="athleteAlertFold">
         <summary class="pf-sec" id="athleteAlertHeading">Notifiche <span class="pf-fold-i">${I.chevR}</span></summary>
         <div class="bk-card" id="athleteAlertSettings" aria-labelledby="athleteAlertHeading"></div>
@@ -3630,6 +3637,7 @@ button{transition:background-color .15s var(--ease), border-color .15s var(--eas
     };
     view.querySelectorAll('[data-col]').forEach(b=> b.onclick=()=>{ accento=b.dataset.col; applicaAccento(); saveStateNow(); renderProfilo(); renderNav(); });
     document.getElementById('pfTema').onclick=()=>{ tema = tema==='scuro' ? 'chiaro' : 'scuro'; applicaTema(); saveStateNow(); renderProfilo(); };
+    const pfI=document.getElementById('pfInstalla'); if(pfI){ pfI.onclick=()=>apriInstalla(false); pfI.onkeydown=e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); apriInstalla(false); } }; }
     const pv=document.getElementById('pfVol'), pvv=document.getElementById('pfVolV');
     montaManopola(pv,volTimer,v=>{ volTimer=v; pvv.textContent=v+'%'; },v=>{ volTimer=v; saveStateNow(); riapplicaVolume(); });
     document.getElementById('pfVolProva').onclick=()=>{ ensureAudio(); provaSuono(); };
@@ -3871,6 +3879,15 @@ button{transition:background-color .15s var(--ease), border-color .15s var(--eas
   seedThread();
   renderNav();
   renderView();
+  (function installazione(){
+    const L=INST(); if(!L) return;
+    let prima=L.daSuggerire();
+    L.onChange(()=>{ const ora=L.daSuggerire(); if(ora!==prima){ prima=ora; if(activeTab==='workout'&&workoutView==='list') renderView(); } });
+    if(L.dopoRegistrazione()){
+      const t0=Date.now();
+      (function attendi(){ if(window.__LIPPOLIS_PROFILE__?.email||Date.now()-t0>2500) apriInstalla(true); else setTimeout(attendi,150); })();
+    }
+  })();
 </script>
 <script src="supabase-config.js"></script>
 <script type="module" src="src/athlete.mjs?v=20261128-multiserie"></script>
