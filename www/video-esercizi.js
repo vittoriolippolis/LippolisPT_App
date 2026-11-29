@@ -17,7 +17,12 @@
     "Calf Press": "esercizi/calf-raises-alla-pressa.mp4",
     "Calf Press a 45°": "esercizi/calf-raises-alla-pressa.mp4",
     "Calf Press a 30°": "esercizi/calf-raises-alla-pressa.mp4",
-    "Calf Press a 60°": "esercizi/calf-raises-alla-pressa.mp4"
+    "Calf Press a 60°": "esercizi/calf-raises-alla-pressa.mp4",
+    "Leg Curl Seduto": "esercizi/leg-curl-seduto.mp4",
+    "Leg Curl da Seduto": "esercizi/leg-curl-seduto.mp4",
+    "Belt Squat al Macchinario": "esercizi/belt-squat.mp4",
+    "Belt Squat": "esercizi/belt-squat.mp4",
+    "Belt Squat Machine": "esercizi/belt-squat.mp4"
   };
 
   var PAROLE_VUOTE = { a: 1, al: 1, alla: 1, allo: 1, ai: 1, alle: 1, gradi: 1, grado: 1 };
