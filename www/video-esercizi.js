@@ -32,7 +32,10 @@
     "Adduttori": "esercizi/adductor-machine.mp4",
     "Hyperextension": "esercizi/hyperextension.mp4",
     "Hyperextension Machine": "esercizi/hyperextension.mp4",
-    "Hyperextension con Disco": "esercizi/hyperextension.mp4"
+    "Hyperextension con Disco": "esercizi/hyperextension.mp4",
+    "Pendulum Squat Stance Stretta": "esercizi/pendulum-squat.mp4",
+    "Pendulum Squat Sumo": "esercizi/pendulum-squat.mp4",
+    "Adductor Machine con Busto in Avanti": "esercizi/adductor-machine.mp4"
   };
 
   var PAROLE_VUOTE = { a: 1, al: 1, alla: 1, allo: 1, ai: 1, alle: 1, gradi: 1, grado: 1 };

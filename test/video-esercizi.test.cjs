@@ -30,7 +30,9 @@ test("i video R2 si trovano per nome, senza badare a maiuscole e spazi", () => {
   for (const nome of ["Belt Squat al Macchinario", "Belt squat", "Belt squat machine"]) assert.equal(w.videoPerNome(nome), r2 + "belt-squat.mp4", nome);
   assert.equal(w.videoPerNome("Leg curl da seduto con punte dei piedi basse"), r2 + "leg-curl-seduto.mp4");
   for (const nome of ["Pendulum Squat", "Pendulum", "pendulum squat"]) assert.equal(w.videoPerNome(nome), r2 + "pendulum-squat.mp4", nome);
-  assert.equal(w.videoPerNome("Pendulum Squat Sumo"), null);
+  for (const nome of ["Pendulum Squat Sumo", "Pendulum Squat Stance Stretta"]) assert.equal(w.videoPerNome(nome), r2 + "pendulum-squat.mp4", nome);
+  assert.equal(w.videoPerNome("Adductor machine con busto in avanti"), r2 + "adductor-machine.mp4");
+  for (const nome of ["Affondi Singoli allo Squat Pendulum", "Adduttori incrocio gambe", "Iperestensione lombare"]) assert.equal(w.videoPerNome(nome), null, nome);
   for (const nome of ["Adductor machine", "Adduttori macchinario", "Adduttori"]) assert.equal(w.videoPerNome(nome), r2 + "adductor-machine.mp4", nome);
   for (const nome of ["Hyperextension", "Hyperextension machine", "Hyperextension con disco"]) assert.equal(w.videoPerNome(nome), r2 + "hyperextension.mp4", nome);
   assert.equal(w.videoPerNome(""), null);
