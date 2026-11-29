@@ -1063,6 +1063,7 @@ button{transition:background-color .15s var(--ease), border-color .15s var(--eas
   </div>
 
 
+<script src="video-esercizi.js?v=20261129-r2"></script>
 <script>
   // Logout di emergenza sincrono: funziona anche se il modulo Supabase o la rete restano bloccati.
   window.lippolisLogoutNow = function(){
@@ -2319,7 +2320,7 @@ button{transition:background-color .15s var(--ease), border-color .15s var(--eas
       targets=`<div class="tg">Serie <b>${esc(ex.serie)}</b>${uni&&!RX_REPS_LATO.test(ex.reps)?' per lato':''}</div><div class="tg">${ex.unita==='sec'?'Tempo':'Reps'} <b>${esc(ex.reps)}</b></div>${rmChip}${rirChip}`;
     }
     const hasSets=registraSerie(ex);
-    const hasExec = !!(ex.video_ref || ex.video || ex.videoStoragePath || ex.instructions || ex.note);
+    const hasExec = !!(ex.video_ref || ex.video || ex.videoStoragePath || window.videoPerNome?.(ex.nome) || ex.instructions || ex.note);
     const historyButton=hasSets?`<button type="button" class="exercise-history duo-stor" aria-label="Storico pesi per ${esc(ex.nome)}" title="Storico pesi">${I.chart}<span>Storico</span></button>`:'';
     const duo=hasExec?`<div class="duo"><button class="duo-btn duo-exec"><span class="di">${I.play}</span><span class="dl">Esecuzione</span></button></div>`:'';
     const approvedLoad=(coachSections.loads?.items||[]).findLast(item=>item.versionId===versioneSchedaLocale&&(item.exerciseId===ex.id||item.exerciseName===ex.nome));
@@ -2482,7 +2483,8 @@ button{transition:background-color .15s var(--ease), border-color .15s var(--eas
     close.focus();
     const notes=m.querySelector('.em-notes'), link=m.querySelector('.em-link');
     notes.textContent=String(ex.instructions||ex.note||'').trim();
-    const ref=ex.video_ref||ex.video;
+    // Video proprio dell'esercizio, altrimenti quello della libreria video (Cloudflare R2) cercato per nome.
+    const ref=ex.video_ref||ex.video||(!ex.videoStoragePath&&window.videoPerNome?.(ex.nome))||'';
     if(!ref&&!ex.videoStoragePath) return;
     link.textContent='Caricamento del video…';
     try{
@@ -2496,7 +2498,7 @@ button{transition:background-color .15s var(--ease), border-color .15s var(--eas
       if(!media)throw new Error('Video non disponibile');
       const frame=document.createElement('div'); frame.className='em-frame';
       const player=document.createElement(media.kind==='file'?'video':'iframe');
-      if(media.kind==='file'){ player.controls=true; player.playsInline=true; player.preload='metadata'; }
+      if(media.kind==='file'){ player.controls=true; player.playsInline=true; player.muted=true; player.loop=true; player.autoplay=true; player.preload='auto'; }
       else { player.title='Video: '+ex.nome; player.allow='encrypted-media; picture-in-picture; fullscreen'; player.allowFullscreen=true; player.referrerPolicy='strict-origin-when-cross-origin'; }
       player.src=media.embedUrl||media.url;
       frame.append(player); m.querySelector('.em-cap').before(frame);
