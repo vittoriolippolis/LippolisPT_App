@@ -1230,6 +1230,11 @@ async function start(){
         if(found)Object.assign(found,value);else ui.libreria.unshift(value);
       }
     }
+    // Video della libreria su Cloudflare R2 (www/video-esercizi.js), se l'esercizio non ne ha uno suo.
+    for(const ex of ui.libreria){
+      const clipR2=!ex.video&&!ex.videoStoragePath&&!ex.attachmentPath&&window.videoPerNome?.(ex.nome);
+      if(clipR2){ex.video=clipR2;ex.clip=true;}
+    }
     alerts=createNotifications({
       role:"coach",uid,
       types:[
