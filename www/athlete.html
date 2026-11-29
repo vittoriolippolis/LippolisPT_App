@@ -579,6 +579,34 @@
 
   /* ---- STORICO + ESECUZIONE (due metà uguali) ---- */
   .duo{display:flex; gap:9px; margin-top:11px;}
+  /* Card con anteprima video (3:4): la foto comanda l'altezza, i dati stanno a destra */
+  .exm{display:grid; grid-template-columns:minmax(0,3fr) minmax(0,2fr); gap:8px; margin-top:12px;}
+  .exm.senza-video{grid-template-columns:1fr;}
+  .exm-thumb{position:relative; display:block; width:100%; aspect-ratio:3/4; padding:0; border:1px solid var(--line-soft); border-radius:14px; overflow:hidden; background:var(--surface2); cursor:pointer;}
+  .exm-thumb video{position:absolute; inset:0; width:100%; height:100%; object-fit:cover; pointer-events:none; background:var(--surface2);}
+  .exm-vuota{position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; color:var(--muted);}
+  .exm-vuota svg{width:26px; height:26px;} .exm-vuota small{font-size:12px; font-weight:500;}
+  .exm-thumb.vuota .exm-play{display:none;}
+  .exm-play{position:absolute; right:8px; bottom:8px; width:34px; height:34px; border-radius:50%; display:grid; place-items:center; background:rgba(0,0,0,.55); border:1px solid rgba(255,255,255,.25); color:#fff;}
+  .exm-play svg{width:14px; height:14px;}
+  .exm-stats{display:flex; flex-direction:column; gap:6px; min-width:0;}
+  .exm.senza-video .exm-stats{display:grid; grid-template-columns:repeat(2,minmax(0,1fr));}
+  .exm-s{display:flex; align-items:center; justify-content:space-between; gap:6px; min-height:44px; padding:0 10px; border:0; border-radius:11px; background:var(--surface2); color:var(--text); font:inherit; text-align:left; box-sizing:border-box; width:100%;}
+  button.exm-s{cursor:pointer;}
+  .exm-s.grow{flex:1; flex-direction:column; align-items:flex-start; justify-content:center; padding:8px 10px;}
+  .exm-l{display:inline-flex; align-items:center; gap:5px; font-size:12px; font-weight:500; color:var(--muted);}
+  .exm-l .q{display:inline-grid; place-items:center; width:15px; height:15px; border-radius:50%; background:var(--accent-soft); color:var(--accent-ink); font-size:10px; font-weight:600;}
+  .exm-v{font-family:var(--mono); font-weight:600; font-size:16px; color:var(--text);}
+  .exm-reps .exm-v{font-size:13px; line-height:1.45; white-space:pre-line; overflow-wrap:anywhere;}
+  .exm-rec{min-height:52px; flex-direction:column; align-items:flex-start; justify-content:center; gap:2px; border:1px solid var(--accent); background:var(--accent-soft);}
+  .exm-rec .exm-l{color:var(--accent-ink);} .exm-rec .exm-l svg{width:11px; height:11px;}
+  /* Scelta dell'aspetto nel Profilo */
+  .if-grid{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin:4px 0 6px;}
+  .if-opt{display:flex; flex-direction:column; gap:8px; padding:8px; border:1.5px solid var(--line-soft); border-radius:14px; background:var(--surface); color:var(--text); font:inherit; text-align:left; cursor:pointer;}
+  .if-opt.on{border-color:var(--accent); background:var(--accent-soft);}
+  .if-opt img{width:100%; aspect-ratio:3/4; object-fit:cover; object-position:top; border-radius:9px; background:var(--surface2); display:block;}
+  .if-opt b{font-size:13.5px; font-weight:600;} .if-opt small{font-size:12px; color:var(--muted); line-height:1.35;}
+  .if-opt .if-sel{font-size:12px; font-weight:600; color:var(--accent-ink);}
   .duo-btn{flex:1 1 0; min-width:0; -webkit-appearance:none; appearance:none; font:inherit; cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:6px; background:var(--surface2); border:1px solid var(--line-soft); border-radius:12px; padding:11px 8px; transition:.15s;}
   .duo-btn:active{transform:scale(.98);}
   .duo-btn .di{display:inline-grid; place-items:center; width:30px; height:30px; border-radius:8px; background:var(--accent-soft); color:var(--accent-ink); border:1px solid rgba(var(--accent-rgb),.3);}
@@ -1237,6 +1265,12 @@ button{transition:background-color .15s var(--ease), border-color .15s var(--eas
   let profilo = {nome:'', cognome:''};
   let biaRecords = [];
   let tema = 'chiaro';   // chiaro | scuro
+  // Aspetto della card esercizio. Per aggiungerne uno nuovo basta una voce qui e il suo ramo in card().
+  const INTERFACCE=[
+    {id:'video', nome:'Con anteprima video', desc:"Foto del macchinario grande a sinistra, dati a destra. Tocchi la foto e parte il video.", img:'img/interfaccia-video'},
+    {id:'classica', nome:'Classica', desc:"Dati in fila in alto e il tasto Esecuzione per il video.", img:'img/interfaccia-classica'},
+  ];
+  let interfaccia = 'video';
   // Accenti: il verde del brand più i colori dei moduli dei caroselli
   const ACCENTI=[
     {id:'lippolis', nome:'Verde Lippolis',      hex:'#12C7A2'},
@@ -2308,6 +2342,33 @@ button{transition:background-color .15s var(--ease), border-color .15s var(--eas
       segnaposti();
     });
   }
+  // Video da usare come anteprima: solo file diretti (mp4/webm/mov), non YouTube.
+  function videoAnteprima(ex){
+    const ref=String(ex.video_ref||ex.video||window.videoPerNome?.(ex.nome)||'');
+    return /^https:\/\/[^\s"'<>]+\.(mp4|webm|mov|m4v)(\?[^\s"'<>]*)?$/i.test(ref)?ref:'';
+  }
+  // "1 x 6-8 - 2 x 10-12" → due righe "1×6–8" e "2×10–12"
+  function repsRighe(t){
+    return String(t||'').replace(/\s+[-–·,;]\s+(?=\d+\s*[x×])/gi,'\n').replace(/(\d)\s*[x×]\s*(?=\d)/gi,'$1×').replace(/(\d)\s*-\s*(?=\d)/g,'$1–');
+  }
+  function haVideo(ex){ return !!(ex.video_ref||ex.video||ex.videoStoragePath||window.videoPerNome?.(ex.nome)); }
+  function mediaVideoHTML(ex, uni){
+    const url=videoAnteprima(ex);
+    const thumb=haVideo(ex)?`<button type="button" class="exm-thumb${url?'':' vuota'}" aria-label="Guarda il video di ${esc(ex.nome)}">${url?`<video muted playsinline preload="metadata" tabindex="-1" aria-hidden="true" src="${esc(url)}#t=0.5"></video>`:`<span class="exm-vuota">${I.play}<small>Esecuzione</small></span>`}<span class="exm-play">${I.play}</span></button>`:'';
+    let stats;
+    if(ex.cardio||ex.timed){
+      stats=`<button type="button" class="exm-s exm-rec tg-timer" data-sec="${toSec(ex.tempo)}" data-label="${esc(ex.nome)}"><span class="exm-l">${I.play} Tempo</span><span class="exm-v">${esc(ex.tempo)}</span></button>`;
+    } else {
+      const recS=recEff(ex);
+      const perLato=uni&&!RX_REPS_LATO.test(ex.reps)?' per lato':'';
+      stats=`<div class="exm-s"><span class="exm-l">Serie</span><span class="exm-v">${esc(ex.serie)}</span></div>`
+        +`<div class="exm-s grow exm-reps"><span class="exm-l">${ex.unita==='sec'?'Tempo':'Reps'}</span><span class="exm-v">${esc(repsRighe(ex.reps))}${perLato}</span></div>`
+        +(ex.rm?`<div class="exm-s"><span class="exm-l">RM</span><span class="exm-v">${esc(ex.rm)}</span></div>`:'')
+        +(ex.rir!=null?`<button type="button" class="exm-s" data-rir-info aria-label="RIR ${esc(ex.rirTxt||ex.rir)}: cos'è il RIR"><span class="exm-l">RIR <span class="q">?</span></span><span class="exm-v">${esc(ex.rirTxt||ex.rir)}</span></button>`:'')
+        +(recS>0?`<button type="button" class="exm-s exm-rec tg-timer" data-sec="${recS}" data-label="Recupero"><span class="exm-l">${I.play} Recupero</span><span class="exm-v">${fmtT(recS)}</span></button>`:'');
+    }
+    return `<div class="exm${thumb?'':' senza-video'}">${thumb}<div class="exm-stats">${stats}</div></div>`;
+  }
   function card(ex, idx){
     const st=exState(giornoCorr, idx, nSlot(ex)); const uni=isUnilat(ex);
     const c=document.createElement('div'); c.className='card'+(st.aperta?' open':'')+(isDone(ex,st)?' done':''); c.style.animationDelay=(idx*0.04)+'s';
@@ -2364,6 +2425,7 @@ button{transition:background-color .15s var(--ease), border-color .15s var(--eas
     }else if(supportsProgression){
       suggHTML=`<div class="sugg"><div class="sugg-l">${I.spark} Progressione</div></div>`;
     }
+    const nuova=interfaccia==='video';
     c.innerHTML=`
       <div class="card-top">
         <div class="badge${ex.cardio?' cardio':''}">${esc(ex.badge)||idx+1}</div>
@@ -2373,13 +2435,13 @@ button{transition:background-color .15s var(--ease), border-color .15s var(--eas
         <div class="card-sub"><div class="ex-muscle"><b class="ex-sum">${esc(headSum)}</b>${[ex.muscolo,ex.equipment].filter(Boolean).map(m=>' · '+esc(m)).join('')}</div><div class="card-acts">${historyButton}<button class="flagbtn${st.segnalato?' on':''}" aria-label="Segnala un problema" title="Segnala un problema">${I.flag}</button></div></div>
       </div>
       <div class="card-body">
-        <div class="targets${recBar?' targets-fill':''}">${targets}</div>
-        ${recBar}
+        ${nuova?mediaVideoHTML(ex,uni):`<div class="targets${recBar?' targets-fill':''}">${targets}</div>
+        ${recBar}`}
         ${suggHTML}
         ${approvedLoad?`<div class="note">Carico indicato dal PT: <b>${esc(fmtKgS(Number(approvedLoad.kg)))} kg</b></div>`:''}
         ${ex.alternativa?`<div class="note">Esercizio alternativo</div>`:''}
         ${coachNoteHTML(ex)}
-        ${duo}
+        ${nuova&&haVideo(ex)?'':duo}
         ${(ex.carico&&ex.rir!=null)?`<div class="rir-hint" hidden><b>RIR ${ex.rir}</b> = a fine serie devono restarti <b>${ex.rir}</b> ripetizioni «in canna». ${ex.rir===0?'Qui si arriva al cedimento: nessuna ripetizione di riserva.':'Se ne avevi di più, il carico era leggero; se eri al limite, era pesante.'} Segnalo a ogni serie: il coach lo usa per calibrare i carichi della settimana dopo.</div>`:''}
         ${sets}
         ${cnote}
@@ -2406,6 +2468,7 @@ button{transition:background-color .15s var(--ease), border-color .15s var(--eas
       storicoEx=ex.nome; storicoExerciseId=ex.id||null; workoutView='storico'; view.scrollTop=0; renderWorkout();
     };
     const execBtn=c.querySelector('.duo-exec'); if(execBtn) execBtn.onclick=()=>openExec(ex);
+    const thumbBtn=c.querySelector('.exm-thumb'); if(thumbBtn) thumbBtn.onclick=(e)=>{ e.stopPropagation(); openExec(ex); };
     const cta=c.querySelector('.cnote-ta'); if(cta){ cta.value=st.note||''; cta.addEventListener('input',e=>{ st.note=e.target.value; saveState(); }); }
     const addSet=c.querySelector('.add-set-btn'); if(addSet) addSet.onclick=(e)=>{ e.stopPropagation(); const count=uni?2:1, now=slotCount(ex,st); while(st.sets.length<now+count) st.sets.push({kg:'',reps:'',rir:''}); st.nSet=now+count; const y=view.scrollTop; saveStateNow(); wkRefresh(); view.scrollTop=y; };
     // Togli serie: elimina l'ultima (per gli unilaterali l'ultima coppia DX/SX).
@@ -3597,6 +3660,9 @@ button{transition:background-color .15s var(--ease), border-color .15s var(--eas
       <div class="pf-row" style="border-bottom:0; padding-bottom:0"><div class="t">Volume</div></div>
       <div class="vol-row"><div class="dial" id="pfVol" role="slider" tabindex="0" aria-label="Volume del timer" aria-valuemin="10" aria-valuemax="100" aria-valuenow="${volTimer}"><svg viewBox="0 0 100 100" aria-hidden="true"><path class="dial-bg" pathLength="1" d="M 21.7 78.3 A 40 40 0 1 1 78.3 78.3"/><path class="dial-v" pathLength="1" d="M 21.7 78.3 A 40 40 0 1 1 78.3 78.3"/><circle class="dial-knob" r="6"/></svg><span class="vol-v" id="pfVolV">${volTimer}%</span></div><p class="dial-help">Ruota la manopola o usa le frecce</p><button class="vol-prova" id="pfVolProva">Prova</button></div>
 
+      <div class="pf-sec">Aspetto della scheda</div>
+      <div class="if-grid" role="radiogroup" aria-label="Aspetto della scheda">${INTERFACCE.map(x=>`<button type="button" class="if-opt${interfaccia===x.id?' on':''}" role="radio" aria-checked="${interfaccia===x.id}" data-if="${x.id}"><img src="${x.img}-${tema}.jpg" alt="Anteprima: ${esc(x.nome)}" loading="lazy"><b>${esc(x.nome)}</b><small>${esc(x.desc)}</small>${interfaccia===x.id?'<span class="if-sel">In uso</span>':''}</button>`).join('')}</div>
+
       <div class="pf-sec">Impostazioni</div>
       <div class="pf-row"><div class="t">Tema scuro</div><button class="tgl${tema==='scuro'?' on':''}" id="pfTema"></button></div>
       ${INST()?.serve?.()?`<div class="pf-link" id="pfInstalla" role="button" tabindex="0">${I.download} Installa l'app sulla Home</div>`:''}
@@ -3641,6 +3707,7 @@ button{transition:background-color .15s var(--ease), border-color .15s var(--eas
       finally{ setTimeout(()=>{ if(sv.isConnected){ sv.disabled=false; sv.textContent='Salva'; } },1800); }
     };
     view.querySelectorAll('[data-col]').forEach(b=> b.onclick=()=>{ accento=b.dataset.col; applicaAccento(); saveStateNow(); renderProfilo(); renderNav(); });
+    document.querySelectorAll('[data-if]').forEach(b=>b.onclick=()=>{ interfaccia=b.dataset.if; saveStateNow(); renderProfilo(); });
     document.getElementById('pfTema').onclick=()=>{ tema = tema==='scuro' ? 'chiaro' : 'scuro'; applicaTema(); saveStateNow(); renderProfilo(); };
     const pfI=document.getElementById('pfInstalla'); if(pfI){ pfI.onclick=()=>apriInstalla(false); pfI.onkeydown=e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); apriInstalla(false); } }; }
     const pv=document.getElementById('pfVol'), pvv=document.getElementById('pfVolV');
@@ -3658,7 +3725,7 @@ button{transition:background-color .15s var(--ease), border-color .15s var(--eas
 
   // ====== STATO DELL’ATLETA ======
   function snapshot(){
-    return { v:1, app:'lippolis-pt-atleta', esportato:Date.now(), bia:biaRecords, PROGRAMMA, versioneSchedaLocale, statoSett, noteSessione, sessioni, profilo, abitudini, giornate, pesi, thread, diario, differite, tema, accento,
+    return { v:1, app:'lippolis-pt-atleta', esportato:Date.now(), bia:biaRecords, PROGRAMMA, versioneSchedaLocale, statoSett, noteSessione, sessioni, profilo, abitudini, giornate, pesi, thread, diario, differite, tema, interfaccia, accento,
       progressi, plicheVals, plicheSex, plicheAge, metriche: metriche.map(m=>({nome:m.nome, dati:m.dati})), seqIdx, giornoCorr, volTimer };
   }
 
@@ -3674,7 +3741,7 @@ button{transition:background-color .15s var(--ease), border-color .15s var(--eas
     clearTimeout(_saveT); _saveT=null;
     try{
       const _txt=JSON.stringify({
-        v:1, salvato:Date.now(), PROGRAMMA, versioneSchedaLocale, statoSett, noteSessione, sessioni, profilo, tema, accento, abitudini, giornate, pesi, thread, diario, differite, bia:biaRecords, progressi, plicheVals, plicheSex, plicheAge,
+        v:1, salvato:Date.now(), PROGRAMMA, versioneSchedaLocale, statoSett, noteSessione, sessioni, profilo, tema, interfaccia, accento, abitudini, giornate, pesi, thread, diario, differite, bia:biaRecords, progressi, plicheVals, plicheSex, plicheAge,
         metriche: metriche.map(m=>({nome:m.nome, dati:m.dati})), seqIdx, giornoCorr, volTimer
       });
       scriviCopiaNativa(_txt);
@@ -3730,6 +3797,7 @@ button{transition:background-color .15s var(--ease), border-color .15s var(--eas
       if(Array.isArray(d.sessioni)) sessioni=d.sessioni;
       if(d.profilo) profilo=Object.assign({nome:'',cognome:''}, d.profilo);
       if(d.tema==='scuro'||d.tema==='chiaro') tema=d.tema;
+      if(INTERFACCE.some(x=>x.id===d.interfaccia)) interfaccia=d.interfaccia;
       if(typeof d.volTimer==='number' && d.volTimer>=10 && d.volTimer<=100) volTimer=d.volTimer;
       if(d.accento) accento = ACCENTI.some(a=>a.id===d.accento) ? d.accento : 'lippolis';
       if(Array.isArray(d.abitudini) && d.abitudini.length) abitudini=d.abitudini;
