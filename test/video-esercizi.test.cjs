@@ -56,5 +56,7 @@ test("app cliente e pannello caricano la libreria video e il lettore la usa", ()
   assert.match(coach, /<script src="video-esercizi\.js[^"]*"><\/script>/);
   assert.match(athlete, /window\.videoPerNome\?\.\(ex\.nome\)/);
   assert.match(athlete, /player\.muted=true; player\.loop=true; player\.autoplay=true/);
+  assert.match(athlete, /frame\.className=media\.kind==='file'\?'em-frame em-file':'em-frame'/);
+  assert.match(athlete, /\.em-frame\.em-file\{aspect-ratio:auto/);
   assert.match(pannello, /window\.videoPerNome\?\.\(ex\.nome\)/);
 });
