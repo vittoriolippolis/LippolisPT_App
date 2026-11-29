@@ -22,7 +22,17 @@
     "Leg Curl da Seduto": "esercizi/leg-curl-seduto.mp4",
     "Belt Squat al Macchinario": "esercizi/belt-squat.mp4",
     "Belt Squat": "esercizi/belt-squat.mp4",
-    "Belt Squat Machine": "esercizi/belt-squat.mp4"
+    "Belt Squat Machine": "esercizi/belt-squat.mp4",
+    "Leg Curl da Seduto con Punte dei Piedi Basse": "esercizi/leg-curl-seduto.mp4",
+    "Leg Curl Seduto Punte Basse": "esercizi/leg-curl-seduto.mp4",
+    "Pendulum Squat": "esercizi/pendulum-squat.mp4",
+    "Pendulum": "esercizi/pendulum-squat.mp4",
+    "Adductor Machine": "esercizi/adductor-machine.mp4",
+    "Adduttori Macchinario": "esercizi/adductor-machine.mp4",
+    "Adduttori": "esercizi/adductor-machine.mp4",
+    "Hyperextension": "esercizi/hyperextension.mp4",
+    "Hyperextension Machine": "esercizi/hyperextension.mp4",
+    "Hyperextension con Disco": "esercizi/hyperextension.mp4"
   };
 
   var PAROLE_VUOTE = { a: 1, al: 1, alla: 1, allo: 1, ai: 1, alle: 1, gradi: 1, grado: 1 };

@@ -28,7 +28,11 @@ test("i video R2 si trovano per nome, senza badare a maiuscole e spazi", () => {
   const r2 = "https://pub-d4e54ef1a6ca43a99014ada76b3b5399.r2.dev/esercizi/";
   for (const nome of ["Leg Curl Seduto", "Leg curl da seduto", "leg curl seduto"]) assert.equal(w.videoPerNome(nome), r2 + "leg-curl-seduto.mp4", nome);
   for (const nome of ["Belt Squat al Macchinario", "Belt squat", "Belt squat machine"]) assert.equal(w.videoPerNome(nome), r2 + "belt-squat.mp4", nome);
-  assert.equal(w.videoPerNome("Leg curl da seduto con punte dei piedi basse"), null);
+  assert.equal(w.videoPerNome("Leg curl da seduto con punte dei piedi basse"), r2 + "leg-curl-seduto.mp4");
+  for (const nome of ["Pendulum Squat", "Pendulum", "pendulum squat"]) assert.equal(w.videoPerNome(nome), r2 + "pendulum-squat.mp4", nome);
+  assert.equal(w.videoPerNome("Pendulum Squat Sumo"), null);
+  for (const nome of ["Adductor machine", "Adduttori macchinario", "Adduttori"]) assert.equal(w.videoPerNome(nome), r2 + "adductor-machine.mp4", nome);
+  for (const nome of ["Hyperextension", "Hyperextension machine", "Hyperextension con disco"]) assert.equal(w.videoPerNome(nome), r2 + "hyperextension.mp4", nome);
   assert.equal(w.videoPerNome(""), null);
   assert.equal(w.videoPerNome(undefined), null);
 });
