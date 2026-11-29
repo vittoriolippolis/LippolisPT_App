@@ -23,6 +23,8 @@ test("i video R2 si trovano per nome, senza badare a maiuscole e spazi", () => {
   for (const nome of ["Leg Press 45", "Leg press a 45°", "LEG PRESS A 45 GRADI", "Leg Press 30", "leg press a 30°"]) assert.equal(w.videoPerNome(nome), press, nome);
   assert.equal(w.videoPerNome("Leg Press a 45° Singola"), null);
   assert.equal(w.videoPerNome("Leg Press orizzontale"), null);
+  const calf = "https://pub-d4e54ef1a6ca43a99014ada76b3b5399.r2.dev/esercizi/calf-raises-alla-pressa.mp4";
+  for (const nome of ["Calf Raises alla Pressa a 45°", "Calf raises alla leg press", "Calf press", "calf press 60", "Calf alla pressa"]) assert.equal(w.videoPerNome(nome), calf, nome);
   assert.equal(w.videoPerNome(""), null);
   assert.equal(w.videoPerNome(undefined), null);
 });
