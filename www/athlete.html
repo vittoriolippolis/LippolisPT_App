@@ -585,7 +585,8 @@
   .exm-thumb{position:relative; display:block; width:100%; aspect-ratio:3/4; padding:0; border:1px solid var(--line-soft); border-radius:14px; overflow:hidden; background:var(--surface2); cursor:pointer;}
   .exm-thumb video{position:absolute; inset:0; width:100%; height:100%; object-fit:cover; pointer-events:none; background:var(--surface2);}
   .exm-vuota{position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; color:var(--muted);}
-  .exm-vuota svg{width:26px; height:26px;} .exm-vuota small{font-size:12px; font-weight:500;}
+  .exm-vuota svg{width:26px; height:26px;} .exm-vuota small{font-size:12px; font-weight:500;} .exm-vuota .exm-ist{font-size:11px; opacity:.8;}
+  div.exm-thumb{cursor:default;}
   .exm-thumb.vuota .exm-play{display:none;}
   .exm-play{position:absolute; right:8px; bottom:8px; width:34px; height:34px; border-radius:50%; display:grid; place-items:center; background:rgba(0,0,0,.55); border:1px solid rgba(255,255,255,.25); color:#fff;}
   .exm-play svg{width:14px; height:14px;}
@@ -2352,9 +2353,14 @@ button{transition:background-color .15s var(--ease), border-color .15s var(--eas
     return String(t||'').replace(/\s+[-–·,;]\s+(?=\d+\s*[x×])/gi,'\n').replace(/(\d)\s*[x×]\s*(?=\d)/gi,'$1×').replace(/(\d)\s*-\s*(?=\d)/g,'$1–');
   }
   function haVideo(ex){ return !!(ex.video_ref||ex.video||ex.videoStoragePath||window.videoPerNome?.(ex.nome)); }
-  function mediaVideoHTML(ex, uni){
-    const url=videoAnteprima(ex);
-    const thumb=haVideo(ex)?`<button type="button" class="exm-thumb${url?'':' vuota'}" aria-label="Guarda il video di ${esc(ex.nome)}">${url?`<video muted playsinline preload="metadata" tabindex="-1" aria-hidden="true" src="${esc(url)}#t=0.5"></video>`:`<span class="exm-vuota">${I.play}<small>Esecuzione</small></span>`}<span class="exm-play">${I.play}</span></button>`:'';
+  function mediaVideoHTML(ex, uni, hasExec){
+    const url=videoAnteprima(ex), video=haVideo(ex);
+    // Il riquadro c'è sempre, così la card resta uguale: senza video resta in attesa del video.
+    const dentro=url?`<video muted playsinline preload="metadata" tabindex="-1" aria-hidden="true" src="${esc(url)}#t=0.5"></video><span class="exm-play">${I.play}</span>`
+      :video?`<span class="exm-vuota">${I.play}<small>Guarda il video</small></span>`
+      :`<span class="exm-vuota">${I.play}<small>Video in arrivo</small>${hasExec?'<small class="exm-ist">Tocca per le istruzioni</small>':''}</span>`;
+    const thumb=(video||hasExec)?`<button type="button" class="exm-thumb${url?'':' vuota'}" aria-label="${video?'Guarda il video di ':'Istruzioni per '}${esc(ex.nome)}">${dentro}</button>`
+      :`<div class="exm-thumb vuota" role="img" aria-label="Video di ${esc(ex.nome)} in arrivo">${dentro}</div>`;
     let stats;
     if(ex.cardio||ex.timed){
       stats=`<button type="button" class="exm-s exm-rec tg-timer" data-sec="${toSec(ex.tempo)}" data-label="${esc(ex.nome)}"><span class="exm-l">${I.play} Tempo</span><span class="exm-v">${esc(ex.tempo)}</span></button>`;
@@ -2367,7 +2373,7 @@ button{transition:background-color .15s var(--ease), border-color .15s var(--eas
         +(ex.rir!=null?`<button type="button" class="exm-s" data-rir-info aria-label="RIR ${esc(ex.rirTxt||ex.rir)}: cos'è il RIR"><span class="exm-l">RIR <span class="q">?</span></span><span class="exm-v">${esc(ex.rirTxt||ex.rir)}</span></button>`:'')
         +(recS>0?`<button type="button" class="exm-s exm-rec tg-timer" data-sec="${recS}" data-label="Recupero"><span class="exm-l">${I.play} Recupero</span><span class="exm-v">${fmtT(recS)}</span></button>`:'');
     }
-    return `<div class="exm${thumb?'':' senza-video'}">${thumb}<div class="exm-stats">${stats}</div></div>`;
+    return `<div class="exm">${thumb}<div class="exm-stats">${stats}</div></div>`;
   }
   function card(ex, idx){
     const st=exState(giornoCorr, idx, nSlot(ex)); const uni=isUnilat(ex);
@@ -2435,13 +2441,13 @@ button{transition:background-color .15s var(--ease), border-color .15s var(--eas
         <div class="card-sub"><div class="ex-muscle"><b class="ex-sum">${esc(headSum)}</b>${[ex.muscolo,ex.equipment].filter(Boolean).map(m=>' · '+esc(m)).join('')}</div><div class="card-acts">${historyButton}<button class="flagbtn${st.segnalato?' on':''}" aria-label="Segnala un problema" title="Segnala un problema">${I.flag}</button></div></div>
       </div>
       <div class="card-body">
-        ${nuova?mediaVideoHTML(ex,uni):`<div class="targets${recBar?' targets-fill':''}">${targets}</div>
+        ${nuova?mediaVideoHTML(ex,uni,hasExec):`<div class="targets${recBar?' targets-fill':''}">${targets}</div>
         ${recBar}`}
         ${suggHTML}
         ${approvedLoad?`<div class="note">Carico indicato dal PT: <b>${esc(fmtKgS(Number(approvedLoad.kg)))} kg</b></div>`:''}
         ${ex.alternativa?`<div class="note">Esercizio alternativo</div>`:''}
         ${coachNoteHTML(ex)}
-        ${nuova&&haVideo(ex)?'':duo}
+        ${nuova?'':duo}
         ${(ex.carico&&ex.rir!=null)?`<div class="rir-hint" hidden><b>RIR ${ex.rir}</b> = a fine serie devono restarti <b>${ex.rir}</b> ripetizioni «in canna». ${ex.rir===0?'Qui si arriva al cedimento: nessuna ripetizione di riserva.':'Se ne avevi di più, il carico era leggero; se eri al limite, era pesante.'} Segnalo a ogni serie: il coach lo usa per calibrare i carichi della settimana dopo.</div>`:''}
         ${sets}
         ${cnote}
