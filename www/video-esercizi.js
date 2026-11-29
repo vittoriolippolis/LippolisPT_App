@@ -5,7 +5,9 @@
 (function () {
   var BASE = "https://pub-d4e54ef1a6ca43a99014ada76b3b5399.r2.dev/";
   var VIDEO = {
-    "Leg Extension": "esercizi/leg-extension.mp4"
+    "Leg Extension": "esercizi/leg-extension.mp4",
+    "Leg Press a 45°": "esercizi/leg-press.mp4",
+    "Leg Press a 30°": "esercizi/leg-press.mp4"
   };
 
   function norm(nome) {
