@@ -17,9 +17,10 @@ test("aspetti della scheda: elenco, anteprime e salvataggio", () => {
   assert.match(html, /class="if-grid" role="radiogroup"/);
 });
 
-test("card con anteprima: video 3:4, niente barra Esecuzione se c'è il video", () => {
+test("card con anteprima: video 3:4, riquadro sempre presente, niente barra Esecuzione", () => {
   assert.match(html, /\.exm-thumb\{[^}]*aspect-ratio:3\/4/);
-  assert.match(html, /\$\{nuova&&haVideo\(ex\)\?'':duo\}/);
+  assert.match(html, /\$\{nuova\?'':duo\}/);
+  assert.match(html, /Video in arrivo/);
   const fn = html.match(/function repsRighe\(t\)\{([\s\S]*?)\n  \}/);
   const repsRighe = new Function("t", fn[1]);
   assert.equal(repsRighe("1 x 6-8 - 2 x 10-12"), "1×6–8\n2×10–12");
