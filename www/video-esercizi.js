@@ -1,5 +1,6 @@
 // Video degli esercizi ospitati su Cloudflare R2 (contenitore lippolis-video).
-// Chiave = nome dell'esercizio come nella libreria: maiuscole, accenti e spazi doppi non contano.
+// Chiave = nome dell'esercizio: maiuscole, accenti, simboli (°) e «a/al/alla/gradi» non contano,
+// quindi «Leg Press 45», «Leg press a 45°» e «LEG PRESS A 45 GRADI» trovano lo stesso video.
 // Vale per tutte le schede, anche quelle già pubblicate: l'app cerca il video per nome
 // quando l'esercizio non ne ha uno suo. Per aggiungere un video: una riga in VIDEO.
 (function () {
@@ -10,8 +11,11 @@
     "Leg Press a 30°": "esercizi/leg-press.mp4"
   };
 
+  var PAROLE_VUOTE = { a: 1, al: 1, alla: 1, allo: 1, ai: 1, alle: 1, gradi: 1, grado: 1 };
   function norm(nome) {
-    return String(nome || "").toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, " ").trim();
+    return String(nome || "").toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "")
+      .replace(/[^a-z0-9]+/g, " ").trim().split(" ")
+      .filter(function (parola) { return parola && !PAROLE_VUOTE[parola]; }).join(" ");
   }
 
   var mappa = {};

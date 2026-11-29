@@ -19,6 +19,10 @@ test("i video R2 si trovano per nome, senza badare a maiuscole e spazi", () => {
   assert.equal(w.videoPerNome("Leg Extension"), url);
   assert.equal(w.videoPerNome("  leg   extension "), url);
   assert.equal(w.videoPerNome("Leg Extension Singola"), null);
+  const press = "https://pub-d4e54ef1a6ca43a99014ada76b3b5399.r2.dev/esercizi/leg-press.mp4";
+  for (const nome of ["Leg Press 45", "Leg press a 45°", "LEG PRESS A 45 GRADI", "Leg Press 30", "leg press a 30°"]) assert.equal(w.videoPerNome(nome), press, nome);
+  assert.equal(w.videoPerNome("Leg Press a 45° Singola"), null);
+  assert.equal(w.videoPerNome("Leg Press orizzontale"), null);
   assert.equal(w.videoPerNome(""), null);
   assert.equal(w.videoPerNome(undefined), null);
 });
@@ -30,10 +34,18 @@ test("ogni link della libreria video è accettato dal lettore dell'app", async (
   for (const url of Object.values(elenco)) assert.equal(parseExerciseVideo(url)?.kind, "file", url);
 });
 
-test("ogni video ha un nome presente nella libreria esercizi del pannello", () => {
+test("ogni video corrisponde a un esercizio della libreria del pannello", () => {
   const coach = fs.readFileSync(path.join(www, "coach.html"), "utf8");
-  const nomi = new Set([...coach.matchAll(/\{nome:"([^"]+)"/g)].map((m) => m[1].toLowerCase().replace(/\s+/g, " ").trim()));
-  for (const nome of Object.keys(carica().videoEserciziElenco())) assert.ok(nomi.has(nome), nome);
+  const w = carica();
+  const trovati = new Set([...coach.matchAll(/\{nome:"([^"]+)"/g)].map((m) => w.videoPerNome(m[1])).filter(Boolean));
+  for (const url of new Set(Object.values(w.videoEserciziElenco()))) assert.ok(trovati.has(url), url);
+});
+
+test("la libreria ha i nomi giusti delle leg press verticali", () => {
+  const coach = fs.readFileSync(path.join(www, "coach.html"), "utf8");
+  assert.match(coach, /\{nome:"Leg Press Verticale",/);
+  assert.match(coach, /\{nome:"Leg Press Verticale Singola",/);
+  assert.doesNotMatch(coach, /Verticale( Singola)? al Multipower/);
 });
 
 test("app cliente e pannello caricano la libreria video e il lettore la usa", () => {
