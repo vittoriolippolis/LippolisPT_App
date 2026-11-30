@@ -16,9 +16,11 @@ export const TECNICHE = Object.freeze({
   rest_pause: Object.freeze({ nome: "Rest-pause", catena: true, blocchi: 2, pausa: 15, calo: 0, stessoCarico: true }),
   top: Object.freeze({ nome: "Top set", catena: false }),
   bake_off: Object.freeze({ nome: "Bake off", catena: false }),
-  tensione: Object.freeze({ nome: "Tensione continua", catena: false })
+  tensione: Object.freeze({ nome: "Tensione continua", catena: false }),
+  // MI40: 40" di lavoro continuo e 40" di recupero, cronometrati (serie a tempo, non a ripetizioni).
+  mi: Object.freeze({ nome: "MI", catena: false, aTempo: true, lavoro: 40, recupero: 40 })
 });
-export const TECNICHE_ORDINE = Object.freeze(["stripping", "drop", "interrotte", "rest_pause", "top", "bake_off", "tensione"]);
+export const TECNICHE_ORDINE = Object.freeze(["stripping", "drop", "interrotte", "rest_pause", "top", "bake_off", "tensione", "mi"]);
 
 const clampInt = (value, min, max, fallback) => {
   const n = Math.round(Number(value));
@@ -34,7 +36,7 @@ export function normalizzaTecnica(value) {
   if (typeof raw !== "object" || Array.isArray(raw)) return null;
   const alias = { drop_set: "drop", dropset: "drop", "drop set": "drop", "rest-pause": "rest_pause", restpause: "rest_pause", "rest pause": "rest_pause",
     "serie interrotte": "interrotte", interrotta: "interrotte", "top set": "top", top_set: "top", "bake off": "bake_off", bakeoff: "bake_off",
-    back_off: "bake_off", "back off": "bake_off", "tensione continua": "tensione" };
+    back_off: "bake_off", "back off": "bake_off", "tensione continua": "tensione", mi40: "mi", mi30: "mi", mi45: "mi", mi60: "mi" };
   const key = text(raw.t ?? raw.tipo ?? raw.tecnica).toLocaleLowerCase("it");
   const t = TECNICHE[key] ? key : alias[key];
   if (!t) return null;
@@ -45,6 +47,11 @@ export function normalizzaTecnica(value) {
     out.pausa = def.pausa ? clampInt(raw.pausa, 5, 90, def.pausa) : 0;
     if (t === "stripping") out.calo = clampInt(raw.calo, 5, 50, def.calo);
     if (t === "interrotte") out.reps = clampInt(raw.reps, 1, 30, def.reps);
+  }
+  if (def.aTempo) {
+    const dalNome = Number((key.match(/(\d{2,3})$/) || [])[1]) || null;
+    out.lavoro = clampInt(raw.lavoro ?? dalNome, 10, 180, def.lavoro);
+    out.recupero = clampInt(raw.recupero ?? out.lavoro, 10, 300, out.lavoro);
   }
   const etichetta = text(raw.etichetta).slice(0, 60);
   if (etichetta) out.etichetta = etichetta;
@@ -61,6 +68,7 @@ export function etichettaTecnica(value) {
   if (tec.t === "drop") return `${nome} · pausa ${tec.pausa}" · stesso carico`;
   if (tec.t === "interrotte") return `${nome} · ${tec.blocchi + 1}×${tec.reps} · pausa ${tec.pausa}"`;
   if (tec.t === "rest_pause") return `${nome} · ${tec.blocchi}× pausa ${tec.pausa}"`;
+  if (tec.t === "mi") return `${tec.etichetta || "MI" + tec.lavoro} · ${tec.lavoro}" di lavoro, ${tec.recupero}" di recupero`;
   return nome;
 }
 
@@ -95,7 +103,8 @@ const KEYWORDS = [
   { t: "stripping", re: /stripping/i },
   { t: "drop", re: /drop[\s-]?set/i },
   { t: "interrotte", re: /serie\s+interrott[ea]|\binterrott[ea]\b/i },
-  { t: "rest_pause", re: /rest[\s-]?pause/i }
+  { t: "rest_pause", re: /rest[\s-]?pause/i },
+  { t: "mi", re: /\bMI ?(\d{2,3})\b/ }
 ];
 const NUM = { una: 1, uno: 1, due: 2, tre: 3, quattro: 4 };
 const ORD = { prima: 0, seconda: 1, terza: 2, quarta: 3, quinta: 4, sesta: 5 };
@@ -133,6 +142,12 @@ function paramsFromSentence(t, s) {
     const reps = s.match(/(\d{1,2})\s+ripetizioni/i);
     if (reps) out.reps = Number(reps[1]);
     out.blocchi = Math.max(1, recuperi || 2);
+  } else if (t === "mi") {
+    const m = s.match(/MI ?(\d{2,3})/);
+    out.lavoro = m ? Number(m[1]) : undefined;
+    const rec = s.match(/(\d{1,3})\s*(?:"|”|″|''|sec(?:ondi)?\b)\s*di\s*(?:recupero|stacco|pausa)/i);
+    out.recupero = rec ? Number(rec[1]) : out.lavoro;
+    delete out.pausa;
   } else if (t === "rest_pause") {
     out.blocchi = volte ? (NUM[volte[1].toLowerCase()] || Number(volte[1])) : 2;
   }

@@ -138,3 +138,13 @@ test("v2: la multiserie è un metodo valido con almeno due righe", async () => {
   program.settimane[0].giorni[0].blocks[0].exercises.pop();
   assert.equal(validateV2Program(program).valid, false);
 });
+
+test("MI40 dalla nota: serie a tempo con lavoro e recupero", async () => {
+  const T = await import("../www/src/tecniche.mjs");
+  const nota = 'Prime due serie pulite da 10-12 ripetizioni. ULTIMA SERIE - MI40: 40" di lavoro senza mai fermarti, 40" di recupero.';
+  const out = T.tecnicheDaNota(nota, 3);
+  assert.equal(out[0], null);
+  assert.deepEqual({ t: out[2].t, lavoro: out[2].lavoro, recupero: out[2].recupero }, { t: "mi", lavoro: 40, recupero: 40 });
+  assert.equal(T.etichettaTecnica(out[2]), 'MI40 · 40" di lavoro, 40" di recupero');
+  assert.equal(T.tecnicheDaNota("Se mi fermo prima va bene lo stesso.", 3), null, "«mi» minuscolo non è una tecnica");
+});
