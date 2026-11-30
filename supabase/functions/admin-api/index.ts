@@ -50,7 +50,8 @@ async function completeOnboarding(authorizationHeader: AuthorizationHeader) {
 
 async function setClientAccess(authorizationHeader: AuthorizationHeader, body: Record<string, unknown>) {
   const coach = await requireCoach(authorizationHeader); const target = await ownedAthlete(coach.user.id, body.clientUid);
-  const action = String(body.action || ""); if (!['suspend', 'reactivate'].includes(action)) throw new ApiError("invalid-argument", "Azione non valida.");
+  // "action" è il nome della funzione chiamata (setClientAccess): sospendi/riattiva arriva in accessAction.
+  const action = String(body.accessAction || ""); if (!['suspend', 'reactivate'].includes(action)) throw new ApiError("invalid-argument", "Azione non valida.");
   const suspended = action === "suspend";
   const { error: authError } = await admin.auth.admin.updateUserById(target.id, { ban_duration: suspended ? "876000h" : "none" });
   if (authError) throw authError;

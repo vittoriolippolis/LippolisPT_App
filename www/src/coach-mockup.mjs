@@ -656,7 +656,7 @@ function clientInfo(c){
   drawClient(c,"Informazioni generali",row(c.nome,c.email)+row("Accesso",c.attivo?"Attivo":"Sospeso")+button("mockAccess",c.attivo?"Sospendi accesso":"Riattiva accesso")+button("mockExport","Esporta dati")+button("mockDeleteClient","Elimina cliente"));
   $("mockAccess").onclick=async()=>{
     if(c.attivo&&!confirm("Sospendere l’accesso di questo cliente?"))return;
-    try{await adminCall("setClientAccess",{clientUid:c.id,action:c.attivo?"suspend":"reactivate"});await loadDirectory();const next=ui.clienti.find(p=>p.id===c.id);ui.setClient(next,"info");}catch(error){fail(error);}
+    try{await adminCall("setClientAccess",{clientUid:c.id,accessAction:c.attivo?"suspend":"reactivate"});await loadDirectory();const next=ui.clienti.find(p=>p.id===c.id);ui.setClient(next,"info");}catch(error){fail(error);}
   };
   $("mockExport").onclick=async()=>{try{
     const data=await adminCall("exportClientData",{clientUid:c.id});
