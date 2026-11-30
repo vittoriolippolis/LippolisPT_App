@@ -35,7 +35,27 @@
     "Hyperextension con Disco": "esercizi/hyperextension.mp4",
     "Pendulum Squat Stance Stretta": "esercizi/pendulum-squat.mp4",
     "Pendulum Squat Sumo": "esercizi/pendulum-squat.mp4",
-    "Adductor Machine con Busto in Avanti": "esercizi/adductor-machine.mp4"
+    "Adductor Machine con Busto in Avanti": "esercizi/adductor-machine.mp4",
+    "Spinte con Manubri su Panca a 30°": "esercizi/spinte-manubri-panca-30.mp4",
+    "Spinte Manubri 30": "esercizi/spinte-manubri-panca-30.mp4",
+    "Spinte Panca 30 con Manubri": "esercizi/spinte-manubri-panca-30.mp4",
+    "Spinte con Manubri su Panca Inclinata": "esercizi/spinte-manubri-panca-30.mp4",
+    "Spinte su Panca Inclinata con Manubri": "esercizi/spinte-manubri-panca-30.mp4",
+    "Spinte con Manubri su Panca a 45°": "esercizi/spinte-manubri-panca-30.mp4",
+    "Bayesian Curl": "esercizi/bayesian-curl.mp4",
+    "Bayesian Curl ai Cavi Bassi": "esercizi/bayesian-curl.mp4",
+    "Bayesian Curl Hammer": "esercizi/bayesian-curl.mp4",
+    "Curl Machine": "esercizi/curl-machine.mp4",
+    "Curl al Macchinario": "esercizi/curl-machine.mp4",
+    "Curl Bicipiti al Macchinario": "esercizi/curl-machine.mp4",
+    "Curl Panca Scott al Macchinario Presa Neutra": "esercizi/curl-machine.mp4",
+    "Peck Back al Macchinario": "esercizi/peck-back.mp4",
+    "Peck Back": "esercizi/peck-back.mp4",
+    "Peck Back Gomiti Alti": "esercizi/peck-back.mp4",
+    "Lateral Raise Machine": "esercizi/lateral-raise-machine.mp4",
+    "Alzate Laterali al Macchinario": "esercizi/lateral-raise-machine.mp4",
+    "Alzate Laterali al Macchinario con Braccia Piegate": "esercizi/lateral-raise-machine.mp4",
+    "Alzate Laterali al Macchinario con Braccia Distese": "esercizi/lateral-raise-machine.mp4"
   };
 
   var PAROLE_VUOTE = { a: 1, al: 1, alla: 1, allo: 1, ai: 1, alle: 1, gradi: 1, grado: 1 };

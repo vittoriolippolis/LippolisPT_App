@@ -33,6 +33,13 @@ test("i video R2 si trovano per nome, senza badare a maiuscole e spazi", () => {
   for (const nome of ["Pendulum Squat Sumo", "Pendulum Squat Stance Stretta"]) assert.equal(w.videoPerNome(nome), r2 + "pendulum-squat.mp4", nome);
   assert.equal(w.videoPerNome("Adductor machine con busto in avanti"), r2 + "adductor-machine.mp4");
   for (const nome of ["Affondi Singoli allo Squat Pendulum", "Adduttori incrocio gambe", "Iperestensione lombare"]) assert.equal(w.videoPerNome(nome), null, nome);
+  for (const nome of ["Spinte manubri 30", "spinte panca 30 con manubri", "Spinte su panca inclinata con manubri", "Spinte con Manubri su Panca Inclinata"]) assert.equal(w.videoPerNome(nome), r2 + "spinte-manubri-panca-30.mp4", nome);
+  for (const nome of ["Spinte con Manubri Uniti su Panca a 30°", "Spinte su panca inclinata con manubri uniti", "Spinte con manubri presa neutra su panca inclinata", "Spinte con Manubri su Panca 45° Presa Neutra", "Panca inclinata 75° spinte con manubri"]) assert.equal(w.videoPerNome(nome), null, nome);
+  for (const nome of ["bayesian curl", "Bayesian curl ai cavi bassi", "Bayesian curl hammer"]) assert.equal(w.videoPerNome(nome), r2 + "bayesian-curl.mp4", nome);
+  for (const nome of ["Curl machine", "Curl al macchinario", "Curl Bicipiti al Macchinario", "Curl Panca Scott al Macchinario Presa Neutra"]) assert.equal(w.videoPerNome(nome), r2 + "curl-machine.mp4", nome);
+  for (const nome of ["Peck Back al macchinario", "Peck back", "Peck back gomiti alti"]) assert.equal(w.videoPerNome(nome), r2 + "peck-back.mp4", nome);
+  assert.equal(w.videoPerNome("Peck back presa neutra"), null);
+  for (const nome of ["Lateral raise machine", "Alzate Laterali al macchinario", "Alzate Laterali al Macchinario con Braccia Piegate", "Alzate Laterali al Macchinario con Braccia Distese"]) assert.equal(w.videoPerNome(nome), r2 + "lateral-raise-machine.mp4", nome);
   for (const nome of ["Adductor machine", "Adduttori macchinario", "Adduttori"]) assert.equal(w.videoPerNome(nome), r2 + "adductor-machine.mp4", nome);
   for (const nome of ["Hyperextension", "Hyperextension machine", "Hyperextension con disco"]) assert.equal(w.videoPerNome(nome), r2 + "hyperextension.mp4", nome);
   assert.equal(w.videoPerNome(""), null);
