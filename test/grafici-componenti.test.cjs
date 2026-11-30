@@ -52,7 +52,7 @@ test("manopola del volume: passi da 5, limiti 10-100, frecce e Home/End", () => 
 
 test("anello settimana, numeri che scorrono e radar del volume", () => {
   assert.match(athlete, /class="ucidx uc-ring"/);
-  assert.match(athlete, /data-conta="\$\{v\}"/);
+  assert.match(athlete, /data-conta="\$\{volume\}"/);
   assert.match(coach, /class="tile-metric" data-conta=/);
   assert.match(coach, /function radarVolume\(arr\)/);
   assert.match(coach, /\['Pettorali','Dorsali'\],\['Quadricipiti','Femorali'\],\['Bicipiti','Tricipiti'\]/);

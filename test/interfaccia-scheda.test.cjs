@@ -12,7 +12,7 @@ test("aspetti della scheda: elenco, anteprime e salvataggio", () => {
   for (const v of voci) for (const tema of ["chiaro", "scuro"]) {
     assert.ok(fs.existsSync(path.resolve(__dirname, "../www", `${v.img}-${tema}.jpg`)), `manca anteprima ${v.img}-${tema}`);
   }
-  assert.equal((html.match(/tema, interfaccia, accento,/g) || []).length, 2, "interfaccia va salvata con tema e accento");
+  assert.equal((html.match(/tema, interfaccia, ultimaSeduta, accento,/g) || []).length, 2, "interfaccia va salvata con tema e accento");
   assert.match(html, /INTERFACCE\.some\(x=>x\.id===d\.interfaccia\)/);
   assert.match(html, /class="if-grid" role="radiogroup"/);
 });
