@@ -594,13 +594,13 @@
   .exm.senza-video .exm-stats{display:grid; grid-template-columns:repeat(2,minmax(0,1fr));}
   .exm-s{display:flex; align-items:center; justify-content:space-between; gap:6px; min-height:44px; padding:0 10px; border:0; border-radius:11px; background:var(--surface2); color:var(--text); font:inherit; text-align:left; box-sizing:border-box; width:100%;}
   button.exm-s{cursor:pointer;}
-  .exm-s.grow{flex:1; flex-direction:column; align-items:flex-start; justify-content:center; padding:8px 10px;}
+  .exm-s.grow{flex:1; flex-direction:column; align-items:stretch; justify-content:center; padding:8px 10px;}
   .exm-l{display:inline-flex; align-items:center; gap:5px; font-size:12px; font-weight:500; color:var(--muted);}
   .exm-l .q{display:inline-grid; place-items:center; width:15px; height:15px; border-radius:50%; background:var(--accent-soft); color:var(--accent-ink); font-size:10px; font-weight:600;}
   .exm-v{font-family:var(--mono); font-weight:600; font-size:16px; color:var(--text);}
-  .exm-reps .exm-v{font-size:13px; line-height:1.45; white-space:pre-line; overflow-wrap:anywhere;}
-  .exm-rec{min-height:52px; flex-direction:column; align-items:flex-start; justify-content:center; gap:2px; border:1px solid var(--accent); background:var(--accent-soft);}
-  .exm-rec .exm-l{color:var(--accent-ink);} .exm-rec .exm-l svg{width:11px; height:11px;}
+  .exm-reps .exm-v{font-size:13px; line-height:1.45; white-space:pre-line; overflow-wrap:anywhere; text-align:right;}
+  .exm-rec{min-height:52px; flex-direction:column; align-items:stretch; justify-content:center; gap:2px; border:1px solid var(--accent); background:var(--accent-soft);}
+  .exm-rec .exm-l{color:var(--accent-ink);} .exm-rec .exm-v{text-align:right;} .exm-rec .exm-l svg{width:11px; height:11px;}
   /* Scelta dell'aspetto nel Profilo */
   .if-grid{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin:4px 0 6px;}
   .if-opt{display:flex; flex-direction:column; gap:8px; padding:8px; border:1.5px solid var(--line-soft); border-radius:14px; background:var(--surface); color:var(--text); font:inherit; text-align:left; cursor:pointer;}
