@@ -8,6 +8,7 @@ import { recognizeInBodyPhoto, requiredBiaFields } from "./bia-ocr.mjs";
 import { markChatRead } from "./chat.mjs";
 import { createNotifications } from "./notifications.mjs";
 import { listProgressPhotos, PHOTO_BUCKET, groupProgressPhotos, POSE_LABELS } from "./progress-photos.mjs";
+import { QUESTIONARI, testoRisposta, daNotare } from "./questionari.mjs";
 import { AUTOMAZIONI_PREDEFINITE, NOMI_AUTOMAZIONI, SEGNAPOSTI, SEZIONI_APP, anteprimaTesto, normalizzaApp, normalizzaAutomazioni } from "./automazioni.mjs";
 
 const ui = window.CoachMock, $ = (id) => document.getElementById(id);
@@ -508,9 +509,35 @@ async function loadAthleteProgressPhotos(client){
     }
   }finally{refresh.disabled=false;}
 }
-function questionnaire(c){
+// Anamnesi e valutazioni compilate dal cliente nell'app (domande in questionari.mjs).
+function questionarioStrutturatoHTML(q,aperto){
+  const def=QUESTIONARI[q.kind]; if(!def)return "";
+  const data=new Date(q.created_at).toLocaleDateString("it-IT",{day:"numeric",month:"long",year:"numeric"});
+  const sedute=q.kind==="valutazione"&&q.meta?.sedutePreviste?` · ${q.meta.sedute}/${q.meta.sedutePreviste} sedute`:"";
+  const titolo=q.kind==="anamnesi"?"Anamnesi":`Valutazione${q.meta?.scheda?" · "+q.meta.scheda:""}`;
+  const attenzione=def.sezioni.flatMap(s=>s.domande).filter(d=>daNotare(d,q.answers));
+  return `<details class="metric qst"${aperto?" open":""}><summary><b>${escape(titolo)}</b> · ${escape(data)}${escape(sedute)}${attenzione.length?` · <span class="qst-att">${attenzione.length} da notare</span>`:""}</summary>
+    ${def.sezioni.map(sez=>`<div class="qst-sez">${escape(sez.titolo)}</div>${sez.domande.map(d=>`<div class="qst-r${daNotare(d,q.answers)?" att":""}"><span>${escape(d.testo)}</span><b>${escape(testoRisposta(d,q.answers))}</b></div>`).join("")}`).join("")}</details>`;
+}
+async function questionnaire(c){
+  drawClient(c,"Questionari",'<p class="progress-copy">Caricamento…</p>');
+  let compilati=[], richiesta=false;
+  try{
+    const [{data,error},prof]=await Promise.all([
+      supabase.from("athlete_questionnaires").select("id,kind,program_key,answers,meta,created_at").eq("athlete_id",c.id).order("created_at",{ascending:false}),
+      supabase.from("profiles").select("anamnesi_richiesta").eq("id",c.id).maybeSingle()]);
+    if(error)throw error;
+    compilati=data||[]; richiesta=!!prof?.data?.anamnesi_richiesta;
+  }catch{ compilati=null; }
   const list=items(c,"questionnaires");
-  drawClient(c,"Questionari",list.length?list.map(it=>`<details class="metric"><summary>${escape(it.title)} · ${it.answers?"Compilato":"Da compilare"}</summary>${it.questions.map((q,i)=>row(q,it.answers?.[i]||"In attesa")).join("")}</details>`).join(""):empty("Nessun questionario assegnato"),button("mockAssignForm","Assegna questionario",true));
+  const haAnamnesi=compilati?.some(q=>q.kind==="anamnesi");
+  const strutturati=compilati===null?'<p class="progress-copy">Impossibile caricare anamnesi e valutazioni.</p>'
+    :(compilati.length?compilati.map((q,i)=>questionarioStrutturatoHTML(q,i===0)).join(""):"")
+     +(haAnamnesi?"":`<div class="metric"><b>Anamnesi</b> · ${richiesta?"in attesa: il cliente la vede all'apertura dell'app":"non compilata"}</div>`);
+  const altri=list.length?`<div class="qst-sez" style="margin-top:18px">Altri questionari</div>`+list.map(it=>`<details class="metric"><summary>${escape(it.title)} · ${it.answers?"Compilato":"Da compilare"}</summary>${it.questions.map((q,i)=>row(q,it.answers?.[i]||"In attesa")).join("")}</details>`).join(""):"";
+  drawClient(c,"Questionari",(strutturati||"")+altri||empty("Nessun questionario"),(haAnamnesi||richiesta||compilati===null?"":button("mockAskAnamnesi","Chiedi anamnesi"))+button("mockAssignForm","Assegna questionario",true));
+  const ask=$("mockAskAnamnesi");
+  if(ask)ask.onclick=async()=>{ ask.disabled=true; try{ const {error}=await supabase.rpc("coach_request_anamnesi",{p_athlete:c.id,p_required:true}); if(error)throw error; ui.toast("Anamnesi richiesta: il cliente la vedrà all'apertura dell'app."); questionnaire(c);}catch{ ask.disabled=false; ui.toast("Richiesta non riuscita. Riprova."); } };
   $("mockAssignForm").onclick=()=>{
     if(!workspace.templates.length)return ui.toast("Crea un modello da Impostazioni → Questionari.");
     showModal("Assegna questionario",`<label class="fld">Modello<select class="sel" id="mockFormTemplate">${workspace.templates.map(t=>`<option value="${t.id}">${escape(t.title)}</option>`).join("")}</select></label>`,"Assegna",async()=>{

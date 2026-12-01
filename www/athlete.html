@@ -488,6 +488,7 @@
   .nascita-card .nc-t small{display:block; font-size:12px; color:var(--muted); margin-top:2px;}
   .nascita-card .nc-go{color:var(--accent-ink);}
   .nascita-card .nc-go svg{width:16px; height:16px;}
+  .nascita-card.valuta{border-color:var(--accent); background:var(--accent-soft);}
   .nascita-card.installa{border-color:var(--line-soft); background:var(--surface);}
   .pf-field.da-completare .pf-input{border-color:var(--accent);}
   .pf-field .pf-hint{display:block; font-size:12px; color:var(--accent-ink); margin-top:6px;}
@@ -1319,6 +1320,24 @@ button{transition:background-color .15s var(--ease), border-color .15s var(--eas
   let interfaccia = 'video';
   // Ultima seduta aperta {w,i}: se è iniziata e non conclusa, in cima alla scheda c'è lei (anche fuori ordine).
   let ultimaSeduta = null;
+  // Questionari inviati (dal server): serve per la valutazione di fine scheda.
+  let questionariStato = { anamnesiRichiesta:false, inviati:[] };
+  function chiaveScheda(){ return senzaScheda()?'':(versioneSchedaLocale||(PROGRAMMA.nome||'scheda')+'@'+(PROGRAMMA.settimane[0]?.dal||'')); }
+  // La scheda è finita quando l'ultima settimana è passata o tutte le sue sedute sono concluse.
+  function schedaFinita(){
+    if(senzaScheda()) return false;
+    const S=PROGRAMMA.settimane, ult=S.length-1, w=S[ult];
+    const fatte=sessioni.some(x=>x.prog===PROGRAMMA.nome&&!x.importata);
+    if(!fatte) return false;
+    if(w.al && dayKey(Date.now())>w.al) return true;
+    return (w.giorni||[]).every((_,i)=>giornoFatto(i,ult));
+  }
+  function valutazioneDaFare(){ return schedaFinita()&&!!window.lippolisQuestionari&&!questionariStato.inviati.some(q=>q.kind==='valutazione'&&q.programKey===chiaveScheda()); }
+  function apriValutazione(){
+    const tot=PROGRAMMA.settimane.reduce((n,w)=>n+(w.giorni||[]).length,0);
+    const fatte=PROGRAMMA.settimane.reduce((n,w,wi)=>n+(w.giorni||[]).filter((_,i)=>giornoFatto(i,wi)).length,0);
+    window.lippolisQuestionari?.apri('valutazione',{programKey:chiaveScheda(),sottotitolo:PROGRAMMA.nome||'',meta:{scheda:PROGRAMMA.nome||'',sedute:fatte,sedutePreviste:tot,settimane:PROGRAMMA.settimane.length}});
+  }
   // Accenti: il verde del brand più i colori dei moduli dei caroselli
   const ACCENTI=[
     {id:'lippolis', nome:'Verde Lippolis',      hex:'#12C7A2'},
@@ -2156,11 +2175,13 @@ button{transition:background-color .15s var(--ease), border-color .15s var(--eas
         </section>`
       :`<section class="program-panel"><h2 class="program-title">${giorni.length?'Settimana completata':'Nessuna seduta questa settimana'}</h2>${giorni.length?'<div class="program-empty">Apri la settimana qui sotto per rivedere gli allenamenti.</div>':''}</section>`;
     const nascita=mancaNascita()?`<button type="button" class="nascita-card" id="nascitaCard"><span class="nc-i">${I.user}</span><span class="nc-t"><b>Aggiungi la tua data di nascita</b><small>Ti basta un attimo: tocca qui per inserirla nel Profilo.</small></span><span class="nc-go">${I.chevR}</span></button>`:'';
+    const valuta=valutazioneDaFare()?`<button type="button" class="nascita-card valuta" id="valutaCard"><span class="nc-i">${I.doc}</span><span class="nc-t"><b>Valuta la scheda appena terminata</b><small>3 minuti: le risposte servono al coach per la prossima scheda.</small></span><span class="nc-go">${I.chevR}</span></button>`:'';
     const installa=INST()?.daSuggerire?.()?`<button type="button" class="nascita-card installa" id="installaCard"><span class="nc-i">${I.download}</span><span class="nc-t"><b>Metti l'app sulla Home</b><small>Un tocco e la apri come un'app vera, con le notifiche.</small></span><span class="nc-go">${I.chevR}</span></button>`:'';
-    view.innerHTML=`${heading}<p class="program-caption">${esc(context)}</p>${installa}${nascita}${hero}${renderProgramWeeks(settimanaPerData(Date.now()))}${pdfButton('workout','Scarica la scheda in PDF')}`;
+    view.innerHTML=`${heading}<p class="program-caption">${esc(context)}</p>${valuta}${installa}${nascita}${hero}${renderProgramWeeks(settimanaPerData(Date.now()))}${pdfButton('workout','Scarica la scheda in PDF')}`;
     bindPdfButton();
     const nc=document.getElementById('nascitaCard'); if(nc) nc.onclick=vaiNascita;
     const ic=document.getElementById('installaCard'); if(ic) ic.onclick=()=>apriInstalla(false);
+    const vc=document.getElementById('valutaCard'); if(vc) vc.onclick=apriValutazione;
     const start=document.getElementById('startWorkout');
     if(start)start.onclick=()=>{ impostaSettimana(activeWeek); openDay(next); };
     view.querySelectorAll('[data-week]').forEach(b=>b.onclick=()=>{
@@ -2832,7 +2853,7 @@ button{transition:background-color .15s var(--ease), border-color .15s var(--eas
       ${rec.length?`<div class="festa-rec">${rec.slice(0,3).map(r=>`<div><span>${I.spark}</span><b>${esc(r.nome)}</b><em>${fmtKgIt(r.kg)} kg</em><small>prima ${fmtKgIt(r.prima)} kg</small></div>`).join('')}${rec.length>3?`<p class="festa-altri">e altri ${rec.length-3} record personali</p>`:''}</div>`:''}
       <dl class="festa-num"><div><dt>Esercizi</dt><dd data-conta="${fatti}">0</dd></div><div><dt>Serie</dt><dd data-conta="${serie}">0</dd></div><div><dt>Ripetizioni</dt><dd data-conta="${reps}">0</dd></div></dl>
       <button type="button" class="btn-accent riep-ok">Chiudi</button></div>`;
-    const chiudi=()=>{ ov.classList.add('via'); setTimeout(()=>ov.remove(),180); };
+    const chiudi=()=>{ ov.classList.add('via'); setTimeout(()=>{ ov.remove(); if(valutazioneDaFare()) apriValutazione(); },180); };
     ov.querySelector('.riep-ok').onclick=chiudi; ov.onclick=e=>{ if(e.target===ov)chiudi(); };
     (document.querySelector('.phone')||document.body).appendChild(ov); ov.querySelector('.riep-ok').focus(); setTimeout(()=>contaNumeri(ov),250);
     setTimeout(()=>ov.querySelector('.festa-cor')?.remove(),4200);
@@ -4044,6 +4065,7 @@ button{transition:background-color .15s var(--ease), border-color .15s var(--eas
       return true;
     },
     applyNutrition: (value)=>{ nutrition=value; if(activeTab==='consigli')renderConsigli(); },
+    applyQuestionari: (value)=>{ questionariStato={anamnesiRichiesta:!!value?.anamnesiRichiesta,inviati:Array.isArray(value?.inviati)?value.inviati:[]}; if(activeTab==='workout'&&workoutView==='list') renderView(); },
     applyAppSettings: (value)=>{
       const next=value&&typeof value==='object'?value:{};
       if(JSON.stringify(next)===JSON.stringify(APP_CFG)) return;

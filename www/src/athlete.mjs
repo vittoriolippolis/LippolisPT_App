@@ -378,6 +378,37 @@ async function bootstrap(session) {
   };
   void loadAppSettings().catch(() => {});
   document.addEventListener("visibilitychange", () => { if (!document.hidden) void loadAppSettings().catch(() => {}); });
+  // Questionari: anamnesi obbligatoria per i nuovi clienti, valutazione a fine scheda.
+  const questionari = {
+    stato: { anamnesiRichiesta: false, inviati: [] },
+    async aggiorna() {
+      const { data, error } = await supabase.rpc("athlete_questionnaire_status");
+      if (error || !data) return;
+      questionari.stato = { anamnesiRichiesta: !!data.anamnesiRichiesta, inviati: Array.isArray(data.inviati) ? data.inviati : [] };
+      api.applyQuestionari?.(questionari.stato);
+      if (questionari.stato.anamnesiRichiesta) questionari.apri("anamnesi");
+    },
+    inviato(kind, programKey = "") { return questionari.stato.inviati.some((q) => q.kind === kind && (kind === "anamnesi" || q.programKey === programKey)); },
+    async apri(kind, { programKey = "", meta = {}, sottotitolo = "", alFine } = {}) {
+      if (document.querySelector(".qz")) return;
+      const [{ QUESTIONARI }, { apriQuestionario }] = await Promise.all([import("./questionari.mjs"), import("./questionari-ui.mjs")]);
+      apriQuestionario({
+        def: QUESTIONARI[kind], obbligatorio: kind === "anamnesi", sottotitolo,
+        bozzaKey: `lpt-questionario:${user.uid}:${kind}:${programKey}`,
+        invia: async (risposte, versione) => {
+          const { error } = await supabase.rpc("submit_athlete_questionnaire", { p_kind: kind, p_program_key: programKey, p_version: versione, p_answers: risposte, p_meta: meta });
+          if (error) throw error;
+          if (kind === "anamnesi") questionari.stato.anamnesiRichiesta = false;
+          questionari.stato.inviati = [...questionari.stato.inviati.filter((q) => !(q.kind === kind && q.programKey === programKey)), { kind, programKey, createdAt: new Date().toISOString() }];
+          api.applyQuestionari?.(questionari.stato);
+        },
+        alFine
+      });
+    }
+  };
+  window.lippolisQuestionari = questionari;
+  void questionari.aggiorna().catch(() => {});
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) void questionari.aggiorna().catch(() => {}); });
   void import("./athlete-coach-sections.mjs").then(({watchCoachSections})=>{
     coachSectionsWatch=watchCoachSections(user.uid,(value)=>api.applyCoachSections(value));
     window.lippolisCoachSections=coachSectionsWatch;
