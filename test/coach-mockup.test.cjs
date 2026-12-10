@@ -182,7 +182,7 @@ test("esercizi a tempo: timer della serie con preparazione, recupero automatico 
   assert.match(athlete, /class="tg set-work" data-work="\$\{workSec\}"/);
   assert.match(athlete, /const PREPARA=5;/);
   assert.match(athlete, /startTimer\(rest,'Recupero · '\+label\)/);
-  assert.match(athlete, /id="tbMinus"[^>]*>−15s<\/button><button class="tb-b" id="tbPlus"/);
+  assert.match(athlete, /id="tbMinus"[^>]*>−15s<\/button><button[^>]*class="tb-b" id="tbPlus"/);
   assert.match(athlete, /function subTime\(n\)/);
   const secondiTarget = new Function("toSec", athlete.slice(athlete.indexOf("  function secondiTarget("), athlete.indexOf("  function scriviSecondi(")) + "return secondiTarget;")(t => { const p = String(t).split(":").map(Number); return p[0] * 60 + p[1]; });
   assert.equal(secondiTarget("40"), 40);

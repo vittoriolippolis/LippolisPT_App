@@ -67,5 +67,5 @@ test("grafici che si disegnano e animazioni brevi, senza molle", () => {
 
 test("timer di recupero con anello che si svuota", () => {
   assert.match(athlete, /<svg class="tb-ring"/);
-  assert.match(athlete, /stroke-dashoffset:\$\{tmr\.total\?\(1-pct\/100\)\.toFixed\(4\):1\}/);
+  assert.match(athlete, /strokeDashoffset=tmr\.total\?\(1-pct\/100\)\.toFixed\(4\):1/);
 });
