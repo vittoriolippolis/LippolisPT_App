@@ -901,20 +901,49 @@
 .card-sub{grid-area:sub; display:flex; align-items:center; justify-content:space-between; gap:8px; min-width:0;}
 .card-sub .ex-muscle{margin:0; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
 .card-top>.chk{grid-area:chk; margin:0;}
-/* anteprima del video nella card chiusa (come CoachPlus); con l'interfaccia «video» a card aperta c'è già quella grande */
-.card-top>.card-thumb{grid-area:badge; grid-row:1 / 3; align-self:start; position:relative; width:48px; height:64px; padding:0; border:1px solid var(--line-soft); border-radius:8px; overflow:hidden; background:var(--surface2); cursor:pointer;}
+/* anteprima del video nella card chiusa (come CoachPlus), sempre presente: grigia finché manca il video.
+   Con l'interfaccia «video», a card aperta c'è già il riquadro grande e la piccola sparisce. */
+.card-top>.card-thumb{grid-area:thumb; align-self:start; position:relative; width:56px; height:74px; padding:0; border:1px solid var(--line-soft); border-radius:10px; overflow:hidden; background:var(--surface2); cursor:pointer; color:var(--muted2);}
+div.card-thumb{cursor:default;}
 .card-thumb video{position:absolute; inset:0; width:100%; height:100%; object-fit:cover; pointer-events:none; background:var(--surface2);}
-.card-thumb .ct-n{position:absolute; left:3px; bottom:3px; min-width:18px; height:18px; padding:0 4px; border-radius:5px; display:grid; place-items:center; background:var(--accent); color:var(--on-accent); font-family:var(--mono); font-size:11px; font-weight:500; line-height:1;}
-.card.ha-anteprima .card-top{grid-template-columns:48px minmax(0,1fr) auto auto; grid-template-areas:"badge main chk caret" "badge sub sub sub";}
+.card-thumb .ct-vuota{position:absolute; inset:0; display:grid; place-items:center; pointer-events:none;}
+.card-thumb .ct-vuota svg{width:18px; height:18px; opacity:.55;}
+.card-thumb .ct-ok{position:absolute; inset:0; display:none; place-items:center; pointer-events:none;}
+.card-thumb .ct-ok svg{width:26px; height:26px; padding:5px; border-radius:50%; background:var(--accent); color:var(--on-accent);}
+.card.done .card-thumb .ct-ok{display:grid;}
+.card.done .card-thumb video{opacity:.6;}
+.card.ha-anteprima .card-top{grid-template-columns:56px minmax(0,1fr) auto auto; grid-template-areas:"thumb main chk caret" "thumb sub sub sub"; column-gap:12px; row-gap:6px;}
 .card.ha-anteprima .card-top>.badge{display:none;}
-.card.ha-anteprima.if-video.open .card-top{grid-template-columns:32px minmax(0,1fr) auto auto; grid-template-areas:"badge main chk caret" ". sub sub sub";}
-.card.ha-anteprima.if-video.open .card-top>.badge{display:grid;}
+.card.ha-anteprima.if-video.open .card-top{grid-template-columns:minmax(0,1fr) auto auto; grid-template-areas:"main chk caret" "sub sub sub";}
 .card.ha-anteprima.if-video.open .card-top>.card-thumb{display:none;}
+/* dati della card chiusa */
+.card-sub{align-items:flex-start;}
+.card-sub .ex-muscle{white-space:normal; overflow:visible; flex:1;}
+.cs b{font-family:var(--mono); font-weight:500; color:var(--text);}
+.cs svg{width:14px; height:14px; flex:0 0 auto;}
+.cs-tec{display:inline-flex; align-items:center; gap:4px; margin-top:6px; font-size:12px; color:var(--accent-ink);}
+.cs-tec svg{width:12px; height:12px;}
+.cs-fatto{font-size:13px; color:var(--accent-ink); padding-top:2px;}
+.cs-fatto b{font-family:var(--mono); font-weight:600;}
+
+/* A — come CoachPlus: serie e recupero con icona, sotto Rip e RIR separati da un filetto */
+.cs-a{font-size:13px; color:var(--muted);}
+.cs-l1{display:flex; flex-wrap:wrap; gap:4px 14px;}
+.cs-l1 span{display:inline-flex; align-items:center; gap:5px;}
+.cs-l2{display:grid; grid-template-columns:36px 1fr; align-items:start; margin-top:8px; padding-top:8px; border-top:1px solid var(--line-soft);}
+.cs-k{font-size:11px; color:var(--muted2); padding-top:2px;}
+.cs-v{display:flex; flex-direction:column; gap:3px; padding-left:10px; border-left:1px solid var(--line-soft);}
+.cs-v>b{font-size:14px;}
+.cs-rir{font-size:12px; color:var(--muted2);}
 .card-top>.card-caret{grid-area:caret;}
 .card-acts{flex:0 0 auto; display:flex; align-items:center; justify-content:flex-end; gap:4px; min-width:0;}
 .card-acts:empty{display:none;}
 .card-acts .exercise-history{min-height:32px; padding:4px 10px; border-radius:8px; background:transparent; border-color:var(--line-soft);}
 .card-acts .exercise-history span{display:inline!important;}
+/* card con anteprima: Storico e bandierina solo icona, così i dati hanno spazio */
+.card.ha-anteprima .card-acts .exercise-history span{display:none!important;}
+.card.ha-anteprima .card-acts .exercise-history{min-width:36px; min-height:36px; padding:0; display:grid; place-items:center;}
+.card.ha-anteprima .card-acts .flagbtn{min-width:36px; min-height:36px;}
 .ex-name{font-size:15px; font-weight:600;}
 .ex-muscle{font-weight:400;}
 .card.done{border:1px solid var(--accent); background:color-mix(in srgb,var(--accent) 14%,var(--surface)); box-shadow:none;}
@@ -2514,6 +2543,18 @@ button,input,textarea,select,a,label,.card-top,.field,.sgrow,[role="button"]{tou
     }
     return `<div class="exm">${thumb}<div class="exm-stats">${stats}</div></div>`;
   }
+  // Dati della card chiusa (ispirati a CoachPlus): serie, ripetizioni, RIR, recupero; a esercizio fatto «3/3 serie completate».
+  const IC_SERIE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg>';
+  function riassuntoChiuso(ex,st,uni){
+    const n=Math.min(nSlot(ex),slotCount(ex,st)), fatte=(st.sets||[]).slice(0,n).filter((x,i)=>!!leggiSerie(ex,x,i)).length;
+    const tec=nomiTecniche(ex).map(t=>`<span class="cs-tec">${I.spark}${esc(t)}</span>`).join('');
+    if(isDone(ex,st)) return `<div class="cs-fatto"><b>${st.manual&&!fatte?n:fatte}/${n}</b> serie completate</div>`;
+    const tempo=!!(ex.cardio||ex.timed), recS=tempo?0:recEff(ex), lato=uni&&!RX_REPS_LATO.test(ex.reps)?' per lato':'';
+    const reps=tempo?String(ex.tempo||''):(ex.repsSerie?'var.':repsRighe(ex.reps).replace(/\n/g,' · ')+lato);
+    const repsL=tempo||ex.unita==='sec'?'Tempo':'Rip', rir=ex.rir!=null?String(ex.rirTxt||ex.rir):'';
+    const rec=recS>0?(recS<120?recS+' sec':fmtT(recS)):'';
+    return `<div class="cs cs-a"><div class="cs-l1"><span>${IC_SERIE}<b>${esc(ex.serie)}</b> Serie</span>${rec?`<span>${I.stopwatch}<b>${rec}</b></span>`:''}</div><div class="cs-l2"><span class="cs-k">${repsL}</span><span class="cs-v"><b>${esc(reps)}</b>${rir?`<span class="cs-rir">RIR <b>${esc(rir)}</b></span>`:''}</span></div></div>${tec}`;
+  }
   function card(ex, idx){
     const st=exState(giornoCorr, idx, nSlot(ex)); const uni=isUnilat(ex);
     const c=document.createElement('div'); c.className='card'+(st.aperta?' open':'')+(isDone(ex,st)?' done':''); c.style.animationDelay=(idx*0.04)+'s';
@@ -2573,16 +2614,19 @@ button,input,textarea,select,a,label,.card-top,.field,.sgrow,[role="button"]{tou
     }
     const nuova=interfaccia==='video';
     // Anteprima piccola nella card chiusa (come CoachPlus): il primo fotogramma del video dell'esercizio.
+    // Il riquadro c'è sempre: grigio finché l'esercizio non ha il suo video.
     const anteprima=videoAnteprima(ex);
-    if(anteprima){ c.classList.add('ha-anteprima'); if(nuova) c.classList.add('if-video'); }
-    const miniThumb=anteprima?`<button type="button" class="card-thumb" aria-label="Guarda il video di ${esc(ex.nome)}"><video muted playsinline preload="metadata" tabindex="-1" aria-hidden="true" src="${esc(anteprima)}#t=0.5"></video><span class="ct-n">${esc(ex.badge)||idx+1}</span></button>`:'';
+    c.classList.add('ha-anteprima'); if(nuova) c.classList.add('if-video');
+    const dentroMini=anteprima?`<video muted playsinline preload="metadata" tabindex="-1" aria-hidden="true" src="${esc(anteprima)}#t=0.5"></video>`:`<span class="ct-vuota">${I.play}</span>`;
+    const miniThumb=(anteprima||hasExec)?`<button type="button" class="card-thumb${anteprima?'':' vuota'}" aria-label="${anteprima?'Guarda il video di ':'Istruzioni per '}${esc(ex.nome)}">${dentroMini}<span class="ct-ok">${I.check}</span></button>`
+      :`<div class="card-thumb vuota" role="img" aria-label="Video di ${esc(ex.nome)} in arrivo">${dentroMini}<span class="ct-ok">${I.check}</span></div>`;
     c.innerHTML=`
       <div class="card-top">
         <div class="badge${ex.cardio?' cardio':''}">${esc(ex.badge)||idx+1}</div>${miniThumb}
         <div class="ex-main"><div class="ex-name">${esc(ex.nome)}</div></div>
         <button class="chk" aria-label="completato" title="Segna completato">${I.check}</button>
         <span class="card-caret">${I.chevR}</span>
-        <div class="card-sub"><div class="ex-muscle"><b class="ex-sum">${esc(headSum)}</b>${[ex.muscolo,ex.equipment].filter(Boolean).map(m=>' · '+esc(m)).join('')}</div><div class="card-acts">${historyButton}<button class="flagbtn${st.segnalato?' on':''}" aria-label="Segnala un problema" title="Segnala un problema">${I.flag}</button></div></div>
+        <div class="card-sub"><div class="ex-muscle">${riassuntoChiuso(ex,st,uni)}</div><div class="card-acts">${historyButton}<button class="flagbtn${st.segnalato?' on':''}" aria-label="Segnala un problema" title="Segnala un problema">${I.flag}</button></div></div>
       </div>
       <div class="card-body">
         ${nuova?mediaVideoHTML(ex,uni,hasExec):`<div class="targets${recBar?' targets-fill':''}">${targets}</div>
@@ -2621,7 +2665,7 @@ button,input,textarea,select,a,label,.card-top,.field,.sgrow,[role="button"]{tou
       scrollPrimaStorico=view.scrollTop; storicoEx=ex.nome; storicoExerciseId=ex.id||null; workoutView='storico'; view.scrollTop=0; renderWorkout();
     };
     const execBtn=c.querySelector('.duo-exec'); if(execBtn) execBtn.onclick=()=>openExec(ex);
-    const miniBtn=c.querySelector('.card-thumb'); if(miniBtn) miniBtn.onclick=(e)=>{ e.stopPropagation(); openExec(ex); };
+    const miniBtn=c.querySelector('button.card-thumb'); if(miniBtn) miniBtn.onclick=(e)=>{ e.stopPropagation(); openExec(ex); };
     const thumbBtn=c.querySelector('.exm-thumb'); if(thumbBtn) thumbBtn.onclick=(e)=>{ e.stopPropagation(); openExec(ex); };
     const cta=c.querySelector('.cnote-ta'); if(cta){ cta.value=st.note||''; cta.addEventListener('input',e=>{ st.note=e.target.value; saveState(); }); }
     const addSet=c.querySelector('.add-set-btn'); if(addSet) addSet.onclick=(e)=>{ e.stopPropagation(); const count=uni?2:1, now=slotCount(ex,st); while(st.sets.length<now+count) st.sets.push({kg:'',reps:'',rir:''}); st.nSet=now+count; const y=view.scrollTop; saveStateNow(); wkRefresh(); view.scrollTop=y; };
@@ -2691,7 +2735,7 @@ button,input,textarea,select,a,label,.card-top,.field,.sgrow,[role="button"]{tou
   // Aggiunge una classe d'animazione e la toglie a fine animazione, così si ripete solo quando serve.
   function animaUnaVolta(el,cls){ if(!el)return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); el.addEventListener('animationend',()=>el.classList.remove(cls),{once:true}); }
   function vibra(ms){ try{ if(!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) navigator.vibrate?.(ms); }catch(e){} }
-  function afterChange(ex, st, cardEl){ ultimaSeduta={w:settCorr,i:giornoCorr,v:versioneSchedaLocale||null}; cardEl.classList.toggle('done', isDone(ex,st)); updateProgress(); saveState(); }
+  function afterChange(ex, st, cardEl){ ultimaSeduta={w:settCorr,i:giornoCorr,v:versioneSchedaLocale||null}; cardEl.classList.toggle('done', isDone(ex,st)); const rc=cardEl.querySelector('.card-sub .ex-muscle'); if(rc) rc.innerHTML=riassuntoChiuso(ex,st,isUnilat(ex)); updateProgress(); saveState(); }
   async function openExec(ex){
     const m=document.getElementById('execModal');
     m.innerHTML=`<div class="em-backdrop"></div><div class="em-card" role="dialog" aria-modal="true" aria-labelledby="executionTitle"><div class="em-head"><div class="em-title" id="executionTitle">${esc(ex.nome)}</div><button type="button" class="em-close" aria-label="Chiudi">${I.close}</button></div><div class="em-cap"><div class="em-notes"></div><div class="em-link" role="status"></div></div></div>`;

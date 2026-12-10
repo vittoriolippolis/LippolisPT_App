@@ -61,10 +61,15 @@ test("tornando dallo storico si resta sull'esercizio, non si riparte dal primo",
   assert.match(athlete, /getElementById\('sback'\)\.onclick=\(\)=>\{ workoutView='detail'; renderWorkout\(\); tornaAlloScroll\(scrollPrimaStorico\); \}/);
 });
 
-test("anteprima del video anche a card chiusa", () => {
-  assert.match(athlete, /class="card-thumb" aria-label="Guarda il video di/);
-  assert.match(athlete, /\.card\.ha-anteprima \.card-top>\.badge\{display:none;\}/);
+test("anteprima sempre presente a card chiusa, senza lettera, dati come CoachPlus", () => {
+  assert.match(athlete, /class="card-thumb\$\{anteprima\?'':' vuota'\}"/);
+  assert.match(athlete, /<div class="card-thumb vuota" role="img"/);
+  assert.doesNotMatch(athlete, /ct-n/);
+  assert.match(athlete, /c\.classList\.add\('ha-anteprima'\);/);
   assert.match(athlete, /\.card\.ha-anteprima\.if-video\.open \.card-top>\.card-thumb\{display:none;\}/);
+  assert.match(athlete, /serie completate<\/div>/);
+  assert.match(athlete, /<div class="cs cs-a"><div class="cs-l1">/);
+  assert.match(athlete, /\.card\.done \.card-thumb \.ct-ok\{display:grid;\}/);
 });
 
 test("iPhone: timer senza ricostruzioni a ogni tick, campi toccabili per intero, niente zoom", () => {
