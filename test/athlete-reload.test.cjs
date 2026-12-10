@@ -129,7 +129,7 @@ test("lo storico atleta mostra i nomi come testo e tratta le serie malformate co
   const view = { innerHTML: "", querySelectorAll: () => [] };
   const context = vm.createContext({
     view, I: { chevL: "", chevR: "" }, sessioni: [{ titolo: name, settimana: name, ts: 1, esercizi: [{ nome: name, sets: [{ kg: 15, reps: name }] }] }],
-    altroStoricoEx: null, ultimiPesi: { [name]: {} }, infoEsercizio: () => ({}), fmtDataAnno: () => "13 nov",
+    altroStoricoEx: null, ultimiPesi: { [name]: {} }, nomiUltimi: {}, infoEsercizio: () => ({}), fmtDataAnno: () => "13 nov",
     fmtKgIt: value => String(value), document: { getElementById: () => ({}) }
   });
   vm.runInContext([

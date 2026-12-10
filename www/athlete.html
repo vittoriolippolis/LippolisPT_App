@@ -901,11 +901,49 @@
 .card-sub{grid-area:sub; display:flex; align-items:center; justify-content:space-between; gap:8px; min-width:0;}
 .card-sub .ex-muscle{margin:0; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
 .card-top>.chk{grid-area:chk; margin:0;}
+/* anteprima del video nella card chiusa (come CoachPlus), sempre presente: grigia finché manca il video.
+   Con l'interfaccia «video», a card aperta c'è già il riquadro grande e la piccola sparisce. */
+.card-top>.card-thumb{grid-area:thumb; align-self:start; position:relative; width:56px; height:74px; padding:0; border:1px solid var(--line-soft); border-radius:10px; overflow:hidden; background:var(--surface2); cursor:pointer; color:var(--muted2);}
+div.card-thumb{cursor:default;}
+.card-thumb video{position:absolute; inset:0; width:100%; height:100%; object-fit:cover; pointer-events:none; background:var(--surface2);}
+.card-thumb .ct-vuota{position:absolute; inset:0; display:grid; place-items:center; pointer-events:none;}
+.card-thumb .ct-vuota svg{width:18px; height:18px; opacity:.55;}
+.card-thumb .ct-ok{position:absolute; inset:0; display:none; place-items:center; pointer-events:none;}
+.card-thumb .ct-ok svg{width:26px; height:26px; padding:5px; border-radius:50%; background:var(--accent); color:var(--on-accent);}
+.card.done .card-thumb .ct-ok{display:grid;}
+.card.done .card-thumb video{opacity:.6;}
+.card.ha-anteprima .card-top{grid-template-columns:56px minmax(0,1fr) auto auto; grid-template-areas:"thumb main chk caret" "thumb sub sub sub"; column-gap:12px; row-gap:6px;}
+.card.ha-anteprima .card-top>.badge{display:none;}
+.card.ha-anteprima.if-video.open .card-top{grid-template-columns:minmax(0,1fr) auto auto; grid-template-areas:"main chk caret" "sub sub sub";}
+.card.ha-anteprima.if-video.open .card-top>.card-thumb{display:none;}
+/* dati della card chiusa */
+.card-sub{align-items:flex-start;}
+.card-sub .ex-muscle{white-space:normal; overflow:visible; flex:1;}
+.cs b{font-family:var(--mono); font-weight:500; color:var(--text);}
+.cs svg{width:14px; height:14px; flex:0 0 auto;}
+.cs-tec{display:inline-flex; align-items:center; gap:4px; margin-top:6px; font-size:12px; color:var(--accent-ink);}
+.cs-tec svg{width:12px; height:12px;}
+.cs-fatto{font-size:13px; color:var(--accent-ink); padding-top:2px;}
+.cs-fatto b{font-family:var(--mono); font-weight:600;}
+
+/* A — come CoachPlus: serie e recupero con icona, sotto Rip e RIR separati da un filetto */
+.cs-a{font-size:13px; color:var(--muted);}
+.cs-l1{display:flex; flex-wrap:wrap; gap:4px 14px;}
+.cs-l1 span{display:inline-flex; align-items:center; gap:5px;}
+.cs-l2{display:grid; grid-template-columns:36px 1fr; align-items:start; margin-top:8px; padding-top:8px; border-top:1px solid var(--line-soft);}
+.cs-k{font-size:11px; color:var(--muted2); padding-top:2px;}
+.cs-v{display:flex; flex-direction:column; gap:3px; padding-left:10px; border-left:1px solid var(--line-soft);}
+.cs-v>b{font-size:14px;}
+.cs-rir{font-size:12px; color:var(--muted2);}
 .card-top>.card-caret{grid-area:caret;}
 .card-acts{flex:0 0 auto; display:flex; align-items:center; justify-content:flex-end; gap:4px; min-width:0;}
 .card-acts:empty{display:none;}
 .card-acts .exercise-history{min-height:32px; padding:4px 10px; border-radius:8px; background:transparent; border-color:var(--line-soft);}
 .card-acts .exercise-history span{display:inline!important;}
+/* card con anteprima: Storico e bandierina solo icona, così i dati hanno spazio */
+.card.ha-anteprima .card-acts .exercise-history span{display:none!important;}
+.card.ha-anteprima .card-acts .exercise-history{min-width:36px; min-height:36px; padding:0; display:grid; place-items:center;}
+.card.ha-anteprima .card-acts .flagbtn{min-width:36px; min-height:36px;}
 .ex-name{font-size:15px; font-weight:600;}
 .ex-muscle{font-weight:400;}
 .card.done{border:1px solid var(--accent); background:color-mix(in srgb,var(--accent) 14%,var(--surface)); box-shadow:none;}
@@ -1089,6 +1127,18 @@ button{transition:background-color .15s var(--ease), border-color .15s var(--eas
 .pd-vol{font-family:inherit; font-weight:600; color:var(--accent-ink);}
 @media (prefers-reduced-motion:reduce){.festa-cor{display:none;} .fa-v{animation:none; stroke-dashoffset:calc(1 - var(--k));}}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important; transition-duration:.01ms!important;}}
+/* ===== Tocchi su iPhone (10/12/2026) =====
+   Campi delle serie: tutto il riquadro è toccabile (anche la scritta kg/reps), alto almeno 42 px;
+   niente attesa del doppio tocco; su iOS testo dei campi a 16 px, altrimenti Safari ingrandisce la pagina
+   al tocco e la sposta, e il tocco successivo finisce fuori bersaglio. */
+button,input,textarea,select,a,label,.card-top,.field,.sgrow,[role="button"]{touch-action:manipulation;}
+.set .field,.set-mini .field{min-height:42px; cursor:text;}
+.set .field span,.set-mini .field span{pointer-events:none;}
+.tb-b svg,.chk svg,.card-caret svg,.exm-play,.duo-btn svg{pointer-events:none;}
+.tb-b{min-width:44px; height:44px;}
+@supports (-webkit-touch-callout:none){
+  .set .field input,.set-mini .field input,.cnote-ta,.feedback textarea{font-size:16px;}
+}
 </style>
 <style>.set-prescription{display:block;margin-top:3px;color:var(--muted);font-size:11px;font-weight:600;line-height:1.25;white-space:normal}</style>
 <link rel="stylesheet" href="chat.css?v=20261121-account">
@@ -1140,6 +1190,7 @@ button{transition:background-color .15s var(--ease), border-color .15s var(--eas
 
 
 <script src="video-esercizi.js?v=20261130-busto-braccia"></script>
+<script src="nomi-esercizi.js?v=20261210-nomi"></script>
 <script>
   // Logout di emergenza sincrono: funziona anche se il modulo Supabase o la rete restano bloccati.
   window.lippolisLogoutNow = function(){
@@ -1206,7 +1257,7 @@ button{transition:background-color .15s var(--ease), border-color .15s var(--eas
   }
   function giornoFatto(i,w){ return !!sessioneDelGiorno(i,w); }
   function infoEsercizio(nome){
-    for(const w of PROGRAMMA.settimane) for(const g of w.giorni) for(const e of g.esercizi) if(e.nome===nome) return e;
+    for(const w of PROGRAMMA.settimane) for(const g of w.giorni) for(const e of g.esercizi) if(e.nome===nome||chiaveNome(e.nome)===chiaveNome(nome)) return e;
     return {};
   }
   function fmtKgIt(v){ return String(Math.round(v*100)/100).replace('.',','); }
@@ -1227,7 +1278,9 @@ button{transition:background-color .15s var(--ease), border-color .15s var(--eas
   // Le prepara src/tecniche.mjs: ex.tecniche[i] = {t, blocchi, pausa, calo, reps, testo, passi} oppure null.
   function nomiTecniche(ex){ return [...new Set((ex.tecniche||[]).filter(Boolean).map(x=>String(x.testo||'').split(' · ')[0]).filter(Boolean))]; }
   const TEC_NOMI={stripping:'Stripping',drop:'Drop set',interrotte:'Serie interrotte',rest_pause:'Rest-pause',top:'Top set',bake_off:'Bake off',tensione:'Tensione continua',mi:'MI'};
-  function chiaveEsercizio(ex){ return ex.ms>1 ? ex.nome+' #'+ex.ms : ex.nome; }
+  // Chiave per lo storico: nomi equivalenti («Hip thrust machine» = «Hip thrust alla macchina») hanno la stessa chiave.
+  function chiaveNome(nome){ return window.chiaveNomeEsercizio ? window.chiaveNomeEsercizio(nome) : String(nome||'').trim().toLocaleLowerCase('it'); }
+  function chiaveEsercizio(ex){ return ex.ms>1 ? chiaveNome(ex.nome)+' #'+ex.ms : chiaveNome(ex.nome); }
   function nSlot(ex){ return registraSerie(ex) ? Number(ex.serie)*(isUnilat(ex)?2:1) : 0; }
   // Serie mostrate: quelle della scheda, più quelle aggiunte o meno quelle tolte dal cliente (st.nSet).
   function slotCount(ex, st){ return st && st.nSet!=null ? st.nSet : Math.max(nSlot(ex), st?.sets?.length||0); }
@@ -2490,6 +2543,18 @@ button{transition:background-color .15s var(--ease), border-color .15s var(--eas
     }
     return `<div class="exm">${thumb}<div class="exm-stats">${stats}</div></div>`;
   }
+  // Dati della card chiusa (ispirati a CoachPlus): serie, ripetizioni, RIR, recupero; a esercizio fatto «3/3 serie completate».
+  const IC_SERIE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg>';
+  function riassuntoChiuso(ex,st,uni){
+    const n=Math.min(nSlot(ex),slotCount(ex,st)), fatte=(st.sets||[]).slice(0,n).filter((x,i)=>!!leggiSerie(ex,x,i)).length;
+    const tec=nomiTecniche(ex).map(t=>`<span class="cs-tec">${I.spark}${esc(t)}</span>`).join('');
+    if(isDone(ex,st)) return `<div class="cs-fatto"><b>${st.manual&&!fatte?n:fatte}/${n}</b> serie completate</div>`;
+    const tempo=!!(ex.cardio||ex.timed), recS=tempo?0:recEff(ex), lato=uni&&!RX_REPS_LATO.test(ex.reps)?' per lato':'';
+    const reps=tempo?String(ex.tempo||''):(ex.repsSerie?'var.':repsRighe(ex.reps).replace(/\n/g,' · ')+lato);
+    const repsL=tempo||ex.unita==='sec'?'Tempo':'Rip', rir=ex.rir!=null?String(ex.rirTxt||ex.rir):'';
+    const rec=recS>0?(recS<120?recS+' sec':fmtT(recS)):'';
+    return `<div class="cs cs-a"><div class="cs-l1"><span>${IC_SERIE}<b>${esc(ex.serie)}</b> Serie</span>${rec?`<span>${I.stopwatch}<b>${rec}</b></span>`:''}</div><div class="cs-l2"><span class="cs-k">${repsL}</span><span class="cs-v"><b>${esc(reps)}</b>${rir?`<span class="cs-rir">RIR <b>${esc(rir)}</b></span>`:''}</span></div></div>${tec}`;
+  }
   function card(ex, idx){
     const st=exState(giornoCorr, idx, nSlot(ex)); const uni=isUnilat(ex);
     const c=document.createElement('div'); c.className='card'+(st.aperta?' open':'')+(isDone(ex,st)?' done':''); c.style.animationDelay=(idx*0.04)+'s';
@@ -2548,13 +2613,20 @@ button{transition:background-color .15s var(--ease), border-color .15s var(--eas
       suggHTML=`<div class="sugg"><div class="sugg-l">${I.spark} Progressione</div></div>`;
     }
     const nuova=interfaccia==='video';
+    // Anteprima piccola nella card chiusa (come CoachPlus): il primo fotogramma del video dell'esercizio.
+    // Il riquadro c'è sempre: grigio finché l'esercizio non ha il suo video.
+    const anteprima=videoAnteprima(ex);
+    c.classList.add('ha-anteprima'); if(nuova) c.classList.add('if-video');
+    const dentroMini=anteprima?`<video muted playsinline preload="metadata" tabindex="-1" aria-hidden="true" src="${esc(anteprima)}#t=0.5"></video>`:`<span class="ct-vuota">${I.play}</span>`;
+    const miniThumb=(anteprima||hasExec)?`<button type="button" class="card-thumb${anteprima?'':' vuota'}" aria-label="${anteprima?'Guarda il video di ':'Istruzioni per '}${esc(ex.nome)}">${dentroMini}<span class="ct-ok">${I.check}</span></button>`
+      :`<div class="card-thumb vuota" role="img" aria-label="Video di ${esc(ex.nome)} in arrivo">${dentroMini}<span class="ct-ok">${I.check}</span></div>`;
     c.innerHTML=`
       <div class="card-top">
-        <div class="badge${ex.cardio?' cardio':''}">${esc(ex.badge)||idx+1}</div>
+        <div class="badge${ex.cardio?' cardio':''}">${esc(ex.badge)||idx+1}</div>${miniThumb}
         <div class="ex-main"><div class="ex-name">${esc(ex.nome)}</div></div>
         <button class="chk" aria-label="completato" title="Segna completato">${I.check}</button>
         <span class="card-caret">${I.chevR}</span>
-        <div class="card-sub"><div class="ex-muscle"><b class="ex-sum">${esc(headSum)}</b>${[ex.muscolo,ex.equipment].filter(Boolean).map(m=>' · '+esc(m)).join('')}</div><div class="card-acts">${historyButton}<button class="flagbtn${st.segnalato?' on':''}" aria-label="Segnala un problema" title="Segnala un problema">${I.flag}</button></div></div>
+        <div class="card-sub"><div class="ex-muscle">${riassuntoChiuso(ex,st,uni)}</div><div class="card-acts">${historyButton}<button class="flagbtn${st.segnalato?' on':''}" aria-label="Segnala un problema" title="Segnala un problema">${I.flag}</button></div></div>
       </div>
       <div class="card-body">
         ${nuova?mediaVideoHTML(ex,uni,hasExec):`<div class="targets${recBar?' targets-fill':''}">${targets}</div>
@@ -2570,6 +2642,8 @@ button{transition:background-color .15s var(--ease), border-color .15s var(--eas
       </div>`;
     if(hasSets){ c.querySelectorAll('.set').forEach((row,s)=>{ const ins=row.querySelectorAll('input'); ins[0].value=st.sets[s].kg??''; ins[1].value=st.sets[s].reps??''; ins[2].value=st.sets[s].rir??''; paintRir(ex,row,st.sets[s].rir); ins[0].addEventListener('input',e=>{st.sets[s].kg=e.target.value.trim(); afterChange(ex,st,c);}); ins[1].addEventListener('input',e=>{st.sets[s].reps=e.target.value.trim(); afterChange(ex,st,c);}); ins[1].addEventListener('change',()=>{ /* reps scritte e peso lasciato vuoto: vale il peso della volta scorsa (quello in grigio) */ if(st.sets[s].reps&&!st.sets[s].kg&&prev[s]?.kgTxt&&!serieACorpoLibero(ex,s)){ ins[0].value=prev[s].kgTxt; st.sets[s].kg=prev[s].kgTxt; afterChange(ex,st,c);} }); ins[2].addEventListener('input',e=>{st.sets[s].rir=e.target.value.trim(); paintRir(ex,row,st.sets[s].rir); afterChange(ex,st,c);}); }); }
     if(hasSets) montaCatene(ex,st,c);
+    // Tocco sul riquadro del campo (anche fuori dal testo): attiva il campo. Su iPhone il bersaglio era solo il testo.
+    c.querySelectorAll('.set .field,.set-mini .field').forEach(f=>f.addEventListener('click',e=>{ if(e.target.tagName!=='INPUT'){ const inp=f.querySelector('input'); if(inp&&document.activeElement!==inp) inp.focus(); } }));
     const rb=c.querySelector('[data-rir-info]'); if(rb) rb.onclick=()=>{ const h=c.querySelector('.rir-hint'); if(h) h.hidden=!h.hidden; };
     const sq=c.querySelector('[data-sugg-info]'); if(sq) sq.onclick=(e)=>{ e.stopPropagation(); const h=c.querySelector('.sugg-hint'); if(h) h.hidden=!h.hidden; };
     if(sg){
@@ -2588,9 +2662,10 @@ button{transition:background-color .15s var(--ease), border-color .15s var(--eas
     if(scEl)scEl.onclick=(event)=>{
       event.stopPropagation();
       if(_saveT)saveStateNow();
-      storicoEx=ex.nome; storicoExerciseId=ex.id||null; workoutView='storico'; view.scrollTop=0; renderWorkout();
+      scrollPrimaStorico=view.scrollTop; storicoEx=ex.nome; storicoExerciseId=ex.id||null; workoutView='storico'; view.scrollTop=0; renderWorkout();
     };
     const execBtn=c.querySelector('.duo-exec'); if(execBtn) execBtn.onclick=()=>openExec(ex);
+    const miniBtn=c.querySelector('button.card-thumb'); if(miniBtn) miniBtn.onclick=(e)=>{ e.stopPropagation(); openExec(ex); };
     const thumbBtn=c.querySelector('.exm-thumb'); if(thumbBtn) thumbBtn.onclick=(e)=>{ e.stopPropagation(); openExec(ex); };
     const cta=c.querySelector('.cnote-ta'); if(cta){ cta.value=st.note||''; cta.addEventListener('input',e=>{ st.note=e.target.value; saveState(); }); }
     const addSet=c.querySelector('.add-set-btn'); if(addSet) addSet.onclick=(e)=>{ e.stopPropagation(); const count=uni?2:1, now=slotCount(ex,st); while(st.sets.length<now+count) st.sets.push({kg:'',reps:'',rir:''}); st.nSet=now+count; const y=view.scrollTop; saveStateNow(); wkRefresh(); view.scrollTop=y; };
@@ -2660,7 +2735,7 @@ button{transition:background-color .15s var(--ease), border-color .15s var(--eas
   // Aggiunge una classe d'animazione e la toglie a fine animazione, così si ripete solo quando serve.
   function animaUnaVolta(el,cls){ if(!el)return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); el.addEventListener('animationend',()=>el.classList.remove(cls),{once:true}); }
   function vibra(ms){ try{ if(!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) navigator.vibrate?.(ms); }catch(e){} }
-  function afterChange(ex, st, cardEl){ ultimaSeduta={w:settCorr,i:giornoCorr,v:versioneSchedaLocale||null}; cardEl.classList.toggle('done', isDone(ex,st)); updateProgress(); saveState(); }
+  function afterChange(ex, st, cardEl){ ultimaSeduta={w:settCorr,i:giornoCorr,v:versioneSchedaLocale||null}; cardEl.classList.toggle('done', isDone(ex,st)); const rc=cardEl.querySelector('.card-sub .ex-muscle'); if(rc) rc.innerHTML=riassuntoChiuso(ex,st,isUnilat(ex)); updateProgress(); saveState(); }
   async function openExec(ex){
     const m=document.getElementById('execModal');
     m.innerHTML=`<div class="em-backdrop"></div><div class="em-card" role="dialog" aria-modal="true" aria-labelledby="executionTitle"><div class="em-head"><div class="em-title" id="executionTitle">${esc(ex.nome)}</div><button type="button" class="em-close" aria-label="Chiudi">${I.close}</button></div><div class="em-cap"><div class="em-notes"></div><div class="em-link" role="status"></div></div></div>`;
@@ -2709,15 +2784,17 @@ button{transition:background-color .15s var(--ease), border-color .15s var(--eas
   // ====== STORICO PESI (pagina completa) ======
   function fmtDataAnno(ts){ const d=new Date(ts); const m=MESI[d.getMonth()]; return m ? d.getDate()+' '+m.charAt(0).toUpperCase()+m.slice(1)+' '+d.getFullYear() : 'Data non disponibile'; }
   function getStorico(name, exerciseId){
-    const normalized=String(name||'').trim().toLocaleLowerCase('it');
+    const normalized=chiaveNome(name);
     return sessioni.slice().sort((a,b)=>b.ts-a.ts)
-      .map(se=>{ const choices=(se.esercizi||[]).filter(e=>e.sets?.length); return {se,ex:(exerciseId&&choices.find(e=>e.exerciseId===exerciseId))||choices.find(e=>String(e.nome||'').trim().toLocaleLowerCase('it')===normalized)}; })
+      .map(se=>{ const choices=(se.esercizi||[]).filter(e=>e.sets?.length); return {se,ex:(exerciseId&&choices.find(e=>e.exerciseId===exerciseId))||choices.find(e=>chiaveNome(e.nome)===normalized)}; })
       .filter(x=>x.ex)
       .map(x=>({ ts: x.se.ts, prog: x.se.prog||'', data: fmtDataAnno(x.se.ts), sett: x.se.settimana, nota: x.ex.note||'', lati: (x.ex.lati && x.ex.lati.length===x.ex.sets.length) ? x.ex.lati : ((x.ex.uni || /per lato/i.test(x.ex.note||'')) && x.ex.sets.length%2===0 ? x.ex.sets.map((_,i)=>LATI[i%2]) : null), serie: x.ex.sets }));
   }
   // Riferimento per giornata: lo stesso esercizio in due sedute diverse (es. Peck back il giorno dorso
   // e il giorno spalle) ha carichi diversi, e il confronto va fatto con la stessa seduta.
-  let ultimiPerGiorno = {};
+  let ultimiPerGiorno = {}, nomiUltimi = {};
+  let scrollPrimaStorico = 0;
+  function tornaAlloScroll(y){ view.scrollTop=y; requestAnimationFrame(()=>{ view.scrollTop=y; }); }
   function riferimento(ex){
     const g=giorni[giornoCorr];
     const key=chiaveEsercizio(ex);
@@ -2725,13 +2802,13 @@ button{transition:background-color .15s var(--ease), border-color .15s var(--eas
     return candidates.find(record=>record&&record.unit!=='sec'&&(record.perLato==null||record.perLato===!!ex.perLato));
   }
   function ricalcolaUltimi(){
-    ultimiPesi={}; ultimiPerGiorno={};
+    ultimiPesi={}; ultimiPerGiorno={}; nomiUltimi={};
     sessioni.slice().sort((a,b)=>a.ts-b.ts).forEach(se=> se.esercizi.forEach(e=>{
       const sets=(e.sets||[]).filter(st=>st.reps!=null);
       if(sets.length){
         const record={sets,perSide:!!(e.uni||e.lati?.length),unit:e.unita,perLato:e.perLato};
-        const key=e.ms>1?e.nome+' #'+e.ms:e.nome;
-        ultimiPesi[key]=record;
+        const key=chiaveEsercizio(e);
+        ultimiPesi[key]=record; nomiUltimi[key]=e.ms>1?e.nome+' #'+e.ms:e.nome;
         ultimiPerGiorno[se.titolo+'|'+key]=record;
       }
     }));
@@ -2820,7 +2897,7 @@ button{transition:background-color .15s var(--ease), border-color .15s var(--eas
     const out=[];
     for(const ex of se.esercizi||[]){
       const top=Math.max(0,...(ex.sets||[]).map(x=>Number(x.kg)||0)); if(!(top>0)) continue;
-      const prima=Math.max(0,...sessioni.filter(x=>x!==se&&x.ts<se.ts).flatMap(x=>(x.esercizi||[]).filter(e=>e.nome===ex.nome).flatMap(e=>(e.sets||[]).map(y=>Number(y.kg)||0))));
+      const prima=Math.max(0,...sessioni.filter(x=>x!==se&&x.ts<se.ts).flatMap(x=>(x.esercizi||[]).filter(e=>chiaveNome(e.nome)===chiaveNome(ex.nome)).flatMap(e=>(e.sets||[]).map(y=>Number(y.kg)||0))));
       if(prima>0&&top>prima+1e-9) out.push({nome:ex.nome,kg:top,prima});
     }
     return out;
@@ -2916,7 +2993,8 @@ button{transition:background-color .15s var(--ease), border-color .15s var(--eas
   function renderStorico(){
     const name=storicoEx;
     view.innerHTML=`<div class="dhead"><button type="button" class="back" id="sback" aria-label="Torna alla seduta">${I.chevL}</button><h2>${esc(name)}</h2></div>`+storicoSessionsHTML(name,storicoExerciseId);
-    document.getElementById('sback').onclick=()=>{ workoutView='detail'; view.scrollTop=0; renderWorkout(); };
+    // Tornando dallo storico si riparte dall'esercizio che si stava facendo, non dal primo.
+    document.getElementById('sback').onclick=()=>{ workoutView='detail'; renderWorkout(); tornaAlloScroll(scrollPrimaStorico); };
   }
   // ====== STORICO PESI (tab Altro): elenco esercizi con dati ======
   let storicoVista='esercizi';
@@ -2936,7 +3014,7 @@ button{transition:background-color .15s var(--ease), border-color .15s var(--eas
     html+=`<div class="st-seg"><button data-sv="esercizi" class="${storicoVista==='esercizi'?'on':''}">Esercizi</button><button data-sv="sessioni" class="${storicoVista==='sessioni'?'on':''}">Sessioni</button></div>`;
     let names=[];
     if(storicoVista==='esercizi'){
-      names=Object.keys(ultimiPesi).sort((a,b)=>a.localeCompare(b,'it'));
+      names=Object.keys(ultimiPesi).map(k=>nomiUltimi[k]||k).sort((a,b)=>a.localeCompare(b,'it'));
       html+=`<div class="ex-hist-list">`+names.map(n=>`<div class="ex-hist-row"><div class="ehn">${esc(n)}</div><div class="ehc">${I.chevR}</div></div>`).join('')+`</div>`;
     } else {
       html+=sessioni.slice().sort((a,b)=>b.ts-a.ts).map(se=>{
@@ -3051,6 +3129,8 @@ button{transition:background-color .15s var(--ease), border-color .15s var(--eas
     if(tmr.sec<=0){ finishTimer(); return; } if(tmr.running) avviaCorsa(); updateTimerBar(); }
   // riallinea e riprende l'audio quando si torna nell'app dopo essere stati in background
   document.addEventListener('visibilitychange', ()=>{ if(document.hidden) return; if(tmr.running){ ensureAudio(); const rem=Math.max(0, Math.ceil((tmr.endAt-Date.now())/1000)); tmr.sec=rem; if(rem<=0){ finishTimer(); } else { requestWake(); updateTimerBar(); } } });
+  // La barra si costruisce una volta sola e a ogni tick si aggiornano solo testo e anello:
+  // ricostruirla 4 volte al secondo faceva perdere i tocchi su iPhone (la X non rispondeva).
   function updateTimerBar(){
     const bar=document.getElementById('timerBar'); if(!bar) return;
     bar.style.display='block';
@@ -3059,21 +3139,33 @@ button{transition:background-color .15s var(--ease), border-color .15s var(--eas
     bar.classList.toggle('prep', tmr.fase==='prepara');
     bar.classList.toggle('last3', !!tmr.running && tmr.sec>0 && tmr.sec<=PREAVVISO);
     const pct = tmr.total ? Math.max(0, Math.min(100, tmr.sec/tmr.total*100)) : 0;
-    bar.innerHTML=`
+    const forma=tmr.finished?'fine':'corsa';
+    if(bar.dataset.forma!==forma || !bar.querySelector('#tbStop')){
+      bar.dataset.forma=forma; bar.dataset.play='';
+      bar.innerHTML=`
       <div class="tb-main">
-        <svg class="tb-ring" viewBox="0 0 40 40" aria-hidden="true"><circle class="tb-ring-bg" cx="20" cy="20" r="17"/><circle class="tb-ring-v" cx="20" cy="20" r="17" pathLength="1" style="stroke-dashoffset:${tmr.total?(1-pct/100).toFixed(4):1}"/></svg>
-        <div class="tb-info"><div class="tb-label">${tmr.finished?'Tempo scaduto':tmr.label}</div><div class="tb-time">${fmtT(tmr.sec)}${tmr.finished?' · fine!':''}</div></div>
+        <svg class="tb-ring" viewBox="0 0 40 40" aria-hidden="true"><circle class="tb-ring-bg" cx="20" cy="20" r="17"/><circle class="tb-ring-v" cx="20" cy="20" r="17" pathLength="1"/></svg>
+        <div class="tb-info"><div class="tb-label"></div><div class="tb-time"></div></div>
         <div class="tb-ctrls">
-          ${tmr.finished?'':`<button class="tb-b" id="tbMinus" aria-label="Togli 15 secondi">−15s</button><button class="tb-b" id="tbPlus" aria-label="Aggiungi 15 secondi">+15s</button>`}
-          ${tmr.finished?'':`<button class="tb-b" id="tbToggle">${tmr.running?I.pause:I.play}</button>`}
-          <button class="tb-b stop" id="tbStop">${I.close}</button>
+          ${tmr.finished?'':`<button type="button" class="tb-b" id="tbMinus" aria-label="Togli 15 secondi">−15s</button><button type="button" class="tb-b" id="tbPlus" aria-label="Aggiungi 15 secondi">+15s</button>`}
+          ${tmr.finished?'':`<button type="button" class="tb-b" id="tbToggle"></button>`}
+          <button type="button" class="tb-b stop" id="tbStop" aria-label="Ferma il timer">${I.close}</button>
         </div>
       </div>
-      <div class="tb-track"><div class="tb-fill" style="width:${pct}%"></div></div>`;
-    const p=bar.querySelector('#tbPlus'); if(p) p.onclick=()=>addTime(15);
-    const m=bar.querySelector('#tbMinus'); if(m) m.onclick=()=>subTime(15);
-    const tg=bar.querySelector('#tbToggle'); if(tg) tg.onclick=toggleTimer;
-    bar.querySelector('#tbStop').onclick=stopTimer;
+      <div class="tb-track"><div class="tb-fill"></div></div>`;
+      const p=bar.querySelector('#tbPlus'); if(p) p.onclick=()=>addTime(15);
+      const m=bar.querySelector('#tbMinus'); if(m) m.onclick=()=>subTime(15);
+      const tg=bar.querySelector('#tbToggle'); if(tg) tg.onclick=toggleTimer;
+      bar.querySelector('#tbStop').onclick=stopTimer;
+    }
+    const label=tmr.finished?'Tempo scaduto':tmr.label, tempo=fmtT(tmr.sec)+(tmr.finished?' · fine!':'');
+    const lb=bar.querySelector('.tb-label'), tm=bar.querySelector('.tb-time');
+    if(lb.textContent!==label) lb.textContent=label;
+    if(tm.textContent!==tempo) tm.textContent=tempo;
+    bar.querySelector('.tb-ring-v').style.strokeDashoffset=tmr.total?(1-pct/100).toFixed(4):1;
+    bar.querySelector('.tb-fill').style.width=pct+'%';
+    const tg=bar.querySelector('#tbToggle'), play=tmr.running?'pausa':'avvia';
+    if(tg && bar.dataset.play!==play){ bar.dataset.play=play; tg.innerHTML=tmr.running?I.pause:I.play; tg.setAttribute('aria-label',tmr.running?'Metti in pausa':'Riprendi'); }
   }
 
   // ====== CONSIGLI ALIMENTARI ======

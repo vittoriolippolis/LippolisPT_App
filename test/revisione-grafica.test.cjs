@@ -41,7 +41,7 @@ test("titoli dei giorni in maiuscolo mostrati in forma normale", () => {
 
 test("card esercizio: nome sulla prima riga, sintesi e azioni sulla seconda", () => {
   assert.match(athlete, /<div class="ex-main"><div class="ex-name">\$\{esc\(ex\.nome\)\}<\/div><\/div>/);
-  assert.match(athlete, /<div class="card-sub"><div class="ex-muscle"><b class="ex-sum">/);
+  assert.match(athlete, /<div class="card-sub"><div class="ex-muscle">\$\{riassuntoChiuso\(ex,st,uni\)\}<\/div>/);
   assert.match(athlete, /<div class="card-acts">\$\{historyButton\}<button class="flagbtn/);
 });
 

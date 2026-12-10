@@ -1,6 +1,8 @@
 import { convertLegacyProgram, validateV2Program } from "./workout-metrics.mjs";
 import { parseExerciseVideo } from "./exercise-video.mjs";
 import { normalizzaTecnica } from "./tecniche.mjs";
+// Nomi equivalenti degli esercizi (stesso file dell'app cliente): lo storico li unisce.
+import "../nomi-esercizi.js";
 
 const clone = (value) => structuredClone(value);
 const clean = (value) => String(value ?? "").trim();
@@ -189,7 +191,7 @@ export function athleteWeightHistory(snapshot = {}) {
         return [row];
       });
       if (!sets.length) continue;
-      const key = JSON.stringify([name.toLocaleLowerCase("it"), unit, perSide]);
+      const key = JSON.stringify([globalThis.chiaveNomeEsercizio ? globalThis.chiaveNomeEsercizio(name) : name.toLocaleLowerCase("it"), unit, perSide]);
       if (!exercises.has(key)) exercises.set(key, { key, name, unit, perSide, entries: [] });
       exercises.get(key).entries.push({
         ts: session.ts, title: clean(session.titolo), program: clean(session.prog), sets
