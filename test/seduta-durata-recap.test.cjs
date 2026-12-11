@@ -10,7 +10,7 @@ const fn = (name) => {
 };
 
 test("abduttori e adduttori al macchinario non sono mai unilaterali", () => {
-  const ctx = {}; new Function("ctx", `${fn("RX_UNILAT")};${fn("RX_BILAT")};${fn("RX_REPS_LATO")};${fn("RX_NOTA_UNILAT")};${fn("RX_MAI_UNILAT")};${fn("isUnilat")};ctx.isUnilat=isUnilat;`)(ctx);
+  const ctx = {}; new Function("ctx", `${fn("RX_UNILAT")};${fn("RX_BILAT")};${fn("RX_REPS_LATO")};${fn("RX_NOTA_UNILAT")};${fn("RX_MAI_UNILAT")};${fn("RX_SEMPRE_UNILAT")};${fn("isUnilat")};ctx.isUnilat=isUnilat;`)(ctx);
   assert.equal(ctx.isUnilat({ nome: "Abduttori macchinario in piedi", reps: "12-15", note: "RICORDA: il recupero è tra una gamba e l'altra." }), false);
   assert.equal(ctx.isUnilat({ nome: "Adductor machine", reps: "12" }), false);
   assert.equal(ctx.isUnilat({ nome: "Affondi bulgari", reps: "10" }), true);
@@ -25,7 +25,7 @@ test("la nota con lo stesso carico su tutte le serie viene riconosciuta", () => 
 
 test("durata stimata realistica e arrotondata ai 5 minuti", () => {
   const ctx = {};
-  const src = `${fn("RX_UNILAT")};${fn("RX_BILAT")};${fn("RX_REPS_LATO")};${fn("RX_NOTA_UNILAT")};${fn("RX_MAI_UNILAT")};${fn("isUnilat")};
+  const src = `${fn("RX_UNILAT")};${fn("RX_BILAT")};${fn("RX_REPS_LATO")};${fn("RX_NOTA_UNILAT")};${fn("RX_MAI_UNILAT")};${fn("RX_SEMPRE_UNILAT")};${fn("isUnilat")};
     const REC_MAX_UNILAT=60; ${fn("toSec")}; ${fn("recEff")}; ${fn("secondiTarget")}; ${fn("stimaMinuti")}; ctx.f=stimaMinuti;`;
   new Function("ctx", src)(ctx);
   const ex = (rec) => ({ nome: "Lat machine", serie: 3, reps: "8-10", rec: String(rec) });
