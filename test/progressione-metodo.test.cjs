@@ -37,9 +37,9 @@ test("screen del 23/11: 7×12 · 8×12 · 8×11 (10-12) → tutte a 8 kg, non 9 
   assert.deepEqual(plain(lib.tecnica1(seq("10-12", [7, 12], [8, 12], [8, 11]))), [["up", 8], ["keep", 8], ["keep", 8]]);
 });
 
-test("carico nuovo non chiuso: 1 rep sotto → riprova; 2+ sotto → torna al carico di prima e +1 rep (Tecnica 2)", () => {
+test("carico nuovo non chiuso: 1 rep sotto → riprova; 2+ sotto → torna al carico di prima (si suggerisce solo il carico)", () => {
   assert.deepEqual(plain(lib.tecnica1(seq("8-10", [60, 10], [62.5, 7], [60, 9]))), [["keep", 60], ["keep", 62.5], ["keep", 60]]);
-  assert.deepEqual(plain(lib.tecnica1(seq("8-10", [60, 10], [62.5, 6], [60, 9]))), [["keep", 60], ["push", 60], ["keep", 60]]);
+  assert.deepEqual(plain(lib.tecnica1(seq("8-10", [60, 10], [62.5, 6], [60, 9]))), [["keep", 60], ["down", 60], ["keep", 60]]);
 });
 
 test("niente più riga «In grigio…» sopra le serie", () => {

@@ -1272,7 +1272,10 @@ button,input,textarea,select,a,label,.card-top,.field,.sgrow,[role="button"]{tou
   const REC_MAX_UNILAT=60, LATI=['DX','SX'];
   // Macchinari che lavorano sempre a due gambe: mai unilaterali, qualunque cosa dica la nota.
   const RX_MAI_UNILAT=/\b(abdutt|addutt|abductor|adductor)\w*\b.*\b(macchin|machine)|\b(macchin|machine)\w*\b.*\b(abdutt|addutt|abductor|adductor)/i;
-  function isUnilat(ex){ if(!ex) return false; if(ex.unilaterale!=null) return !!ex.unilaterale; if(ex.cardio || ex.perLato) return false; if(RX_MAI_UNILAT.test(ex.nome||'')) return false; if(RX_BILAT.test(String(ex.reps||''))||RX_BILAT.test(ex.note||'')) return false; return RX_UNILAT.test(ex.nome||'') || /per (lato|gamba|braccio)/i.test(String(ex.reps||'')) || RX_NOTA_UNILAT.test(ex.note||''); }
+  // Sempre unilaterali anche se il nome non lo dice: alzate laterali al cavo (singolare: «ai cavi» resta a due braccia).
+  const RX_SEMPRE_UNILAT=/\balzat\w*\s+lateral\w*\b(?!.*\bcavi\b).*\bcavo\b/i;
+  // Le regole sul nome (mai / sempre / «a due braccia») vincono sul segno dell'importatore, anche per le schede già caricate.
+  function isUnilat(ex){ if(!ex) return false; if(ex.cardio || ex.perLato) return false; if(RX_BILAT.test(String(ex.reps||''))||RX_BILAT.test(ex.note||'')) return false; if(RX_MAI_UNILAT.test(ex.nome||'')) return false; if(RX_SEMPRE_UNILAT.test(ex.nome||'')) return true; if(ex.unilaterale!=null) return !!ex.unilaterale; return RX_UNILAT.test(ex.nome||'') || /per (lato|gamba|braccio)/i.test(String(ex.reps||'')) || RX_NOTA_UNILAT.test(ex.note||''); }
   function registraSerie(ex){ return !ex.cardio && !ex.timed && Number(ex.serie)>0; }
   // ====== TECNICHE PER SERIE (stripping, drop set, serie interrotte, rest-pause, top set, bake off) ======
   // Le prepara src/tecniche.mjs: ex.tecniche[i] = {t, blocchi, pausa, calo, reps, testo, passi} oppure null.
@@ -2292,7 +2295,7 @@ button,input,textarea,select,a,label,.card-top,.field,.sgrow,[role="button"]{tou
   // TECNICA 1 del Metodo (M07): prima serie col carico della volta scorsa, nella seconda si aumenta;
   // se le ripetizioni si chiudono quello è il nuovo carico, e nelle sedute dopo sale una serie in più
   // (3ª, poi 4ª, poi anche la 1ª). Quando tutte le serie sono al carico nuovo si riparte: 2ª serie su.
-  // Serie col carico nuovo lontana dal range (2+ reps sotto) → torna al carico di prima e cerca una rep in più (Tecnica 2).
+  // Serie col carico nuovo lontana dal range (2+ reps sotto) → torna al carico di prima. Si suggerisce solo il carico, mai «+1 rep».
   function tecnica1(seq){
     const out=tecnica1Base(seq);
     // Serie fatte più leggere della prima (carichi in calo per la fatica): non si salta al carico della prima.
@@ -2304,7 +2307,7 @@ button,input,textarea,select,a,label,.card-top,.field,.sgrow,[role="button"]{tou
       if(r.kg<base-1e-9){
         out[k]=r.reps>=r.t.lo
           ? {dir:'up',kg:Math.min(upKg(r.kg),base),why:`chiusa a ${fmtKgS(r.kg)} kg: sali di poco, verso il carico della prima serie`}
-          : {dir:'keep',kg:r.kg,why:`${r.reps}/${r.t.lo} a ${fmtKgS(r.kg)} kg: stesso carico, chiudi le ripetizioni`};
+          : {dir:'keep',kg:r.kg,why:`${r.reps}/${r.t.lo} a ${fmtKgS(r.kg)} kg: stesso carico`};
       }
       const tetto=upKg(r.kg);
       if(out[k].kg>tetto+1e-9) out[k]={...out[k],dir:'up',kg:tetto};
@@ -2329,7 +2332,7 @@ button,input,textarea,select,a,label,.card-top,.field,.sgrow,[role="button"]{tou
       if(k===0) out[k]=promuoviPrima?{dir:'up',kg:H,why:`tutte le serie chiuse a ${fmtKgS(H)} kg: ora anche la prima`}:{dir:'keep',kg:base,why:'carico della volta scorsa'};
       else if(nuove[k]){
         if(chiusa(r)) out[k]={dir:'keep',kg:H,why:`chiusa a ${fmtKgS(H)} kg: è il tuo nuovo carico`};
-        else if(r.t.lo-r.reps>=2) out[k]={dir:'push',kg:base,why:`a ${fmtKgS(H)} kg troppo sotto (${r.reps}/${r.t.lo}): torna a ${fmtKgS(base)} kg e cerca una rep in più`};
+        else if(r.t.lo-r.reps>=2) out[k]={dir:'down',kg:base,why:`a ${fmtKgS(H)} kg troppo sotto il range (${r.reps}/${r.t.lo}): torna a ${fmtKgS(base)} kg`};
         else out[k]={dir:'keep',kg:H,why:`${r.reps}/${r.t.lo} a ${fmtKgS(H)} kg: riprova a chiuderla`};
       }
       else if(k===frontiera) out[k]={dir:'up',kg:H,why:`serie precedenti chiuse a ${fmtKgS(H)} kg: aumenta anche questa`};
@@ -2337,10 +2340,77 @@ button,input,textarea,select,a,label,.card-top,.field,.sgrow,[role="button"]{tou
     });
     return out;
   }
+  // ====== CAMBIO DI RIPETIZIONI TRA UNA SEDUTA E L'ALTRA ======
+  // Bersaglio della volta scorsa: salvato nella seduta (dal 12/12/2026) o letto dalla scheda di quel giorno.
+  function bersaglioPrecedente(rec){
+    if(rec?.target) return rec.target;
+    if(!rec||!PROGRAMMA||rec.prog!==PROGRAMMA.nome) return null;
+    const w=(PROGRAMMA.settimane||[]).find(x=>x.n===rec.settimana), g=w?.giorni?.[rec.giorno];
+    const e=(g?.esercizi||[]).find(x=>chiaveNome(x.nome)===chiaveNome(rec.nome)&&(x.ms||0)===(rec.ms||0));
+    return e?{reps:e.repsSerie?null:String(e.reps??''), repsSerie:e.repsSerie||null, rir:e.rir??null}:null;
+  }
+  function numRir(v){ const n=parseInt(String(v??'').trim(),10); return Number.isFinite(n)&&n>=0&&n<=10?n:null; }
+  // 1RM stimato (Epley) dalle ripetizioni fatte più quelle rimaste in riserva.
+  function e1rm(kg,repsAlCedimento){ return kg*(1+repsAlCedimento/30); }
+  function caricoPerRipetizioni(uno,repsAlCedimento){ return uno/(1+repsAlCedimento/30); }
+  function giuSulDisco(kg,st){ return +Math.max(0,Math.floor((kg+1e-9)/st)*st).toFixed(2); }
+  // Se il range di oggi non è quello su cui sono stati fatti i carichi (o il RIR cambia di 2 o più),
+  // il carico si ricalcola: 1RM stimato dalla volta scorsa → carico per il centro del range nuovo al RIR di oggi,
+  // arrotondato in giù al disco. Per sicurezza, verso range più bassi il carico non sale più del 10%.
+  function caricoPerRangeNuovo(ex,previous,references,uni,n,st){
+    const tgtOggi=i=>parseTarget(ex.repsSerie?.[uni?Math.floor(i/2):i]??ex.reps);
+    const prima=bersaglioPrecedente(previous);
+    const tgtPrima=i=>prima?parseTarget(prima.repsSerie?.[uni?Math.floor(i/2):i]??prima.reps??''):null;
+    const rirOggi=numRir(ex.rir), rirPrima=numRir(prima?.rir);
+    const fatte=references.map((r,i)=>r&&r.kg>0&&tgtOggi(i)?{...r,i}:null).filter(Boolean);
+    if(!fatte.length) return null;
+    const diverso=fatte.some(r=>{
+      const now=tgtOggi(r.i), before=tgtPrima(r.i);
+      if(before) return Math.abs(before.lo-now.lo)>2||Math.abs(before.hi-now.hi)>2||(rirOggi!=null&&rirPrima!=null&&Math.abs(rirOggi-rirPrima)>=2);
+      return r.reps<now.lo-2||r.reps>now.hi+2; // bersaglio di allora sconosciuto: si guardano le ripetizioni fatte
+    });
+    if(!diverso) return null;
+    const lati=uni?[0,1]:[0], out={mode:'cambio', head:'', sets:[]};
+    let descr='';
+    for(const lato of lati){
+      const mie=fatte.filter(r=>!uni||r.i%2===lato); if(!mie.length) continue;
+      const stime=mie.map(r=>{ const rir=numRir(previous.sets.find(x=>x.slot===r.i)?.rir)??rirPrima??1; return e1rm(r.kg,r.reps+rir); }).sort((a,b)=>a-b);
+      const uno=stime[Math.floor((stime.length-1)/2)], maxKg=Math.max(...mie.map(r=>r.kg));
+      for(let i=0;i<n;i++){
+        if(uni&&i%2!==lato) continue;
+        const t=tgtOggi(i); if(!t) continue;
+        const centro=Math.round((t.lo+t.hi)/2), rir=rirOggi??2;
+        let kg=giuSulDisco(caricoPerRipetizioni(uno,centro+rir),st);
+        if(kg>maxKg*1.10) kg=giuSulDisco(maxKg*1.10,st);
+        if(!(kg>0)) continue;
+        const ref=references[i]||mie[0];
+        out.sets[i]={dir:kg>ref.kg+1e-9?'up':kg<ref.kg-1e-9?'down':'keep',kg,lkg:ref.kg,lreps:ref.reps,
+          why:`bersaglio cambiato rispetto alla volta scorsa: ${fmtKgS(kg)} kg per ${t.lo===t.hi?t.lo:t.lo+'-'+t.hi} reps a RIR ${rir}`};
+      }
+      const r0=mie[0], tp=prima&&tgtPrima(r0.i), tn=tgtOggi(r0.i);
+      const rng=t=>t.lo===t.hi?String(t.lo):t.lo+'-'+t.hi;
+      if(!descr) descr=tp&&rng(tp)===rng(tn)&&rirPrima!=null&&rirOggi!=null
+        ? `RIR ${rirPrima} → RIR ${rirOggi}`
+        : (tp?`${rng(tp)} → `:`${r0.reps} reps fatte → `)+rng(tn)+' reps';
+    }
+    if(!out.sets.some(Boolean)) return null;
+    out.head='Bersaglio diverso dalla volta scorsa ('+descr+'): carico ricalcolato per oggi.';
+    out.note='Carico stimato dalla volta scorsa (ripetizioni fatte + RIR) e portato al centro del range di oggi, arrotondato in giù.';
+    return out;
+  }
   // «Tutte e tre le serie con il carico…», «stesso carico su tutte le serie», «carico unico»…
   const RX_CARICO_UNICO=/tutte\s+(e\s+(due|tre|quattro|cinque)\s+)?le\s+serie\s+(con|allo|al|a)\s+(lo\s+stesso\s+|il\s+|un\s+)?(carico|peso)|stesso\s+(carico|peso)\s+(su|in|per|a)\s+tutte|carico\s+(unico|fisso)\b|(carico|peso)\s+costante/i;
   function caricoUnicoDaNota(note){ const t=String(note||''); return RX_CARICO_UNICO.test(t)&&!/(scala|cala|riduci|abbassa)\s+(il\s+)?(carico|peso)/i.test(t); }
+  // In scarico il carico non sale mai: dove il calcolo direbbe «↑» si resta sul carico della volta scorsa.
   function suggSets(ex){
+    const out=suggSetsBase(ex);
+    if(out&&oggiScarico()){
+      out.sets=out.sets.map(s=>s&&s.dir==='up'&&s.lkg>0?{...s,dir:'keep',kg:Math.min(s.kg,s.lkg),why:'settimana di scarico: niente aumenti'}:s);
+      if(out.mode!=='cambio') out.note='Settimana di scarico: nessun aumento di carico.';
+    }
+    return out;
+  }
+  function suggSetsBase(ex){
     const previous=riferimento(ex);
     if(!previous) return null;
     const {sets:last,perSide}=previous;
@@ -2358,6 +2428,11 @@ button,input,textarea,select,a,label,.card-top,.field,.sgrow,[role="button"]{tou
     });
     if(!references.some(Boolean))return null;
 
+    // Ripetizioni (o RIR) diverse dalla volta scorsa, per es. 8-10 → scarico a 15-20: il carico si ricalcola.
+    if(mode==='range'||mode==='variabili'||mode==='drop'){
+      const conv=caricoPerRangeNuovo(ex,previous,references,uni,n,st);
+      if(conv) return conv;
+    }
     if(mode==='stripping'){ out.head='Stripping: stesso carico della serie precedente, a cedimento, poi −20% a ogni scarico.'; return out; }
 
     if(mode==='rm'){
@@ -2406,7 +2481,7 @@ button,input,textarea,select,a,label,.card-top,.field,.sgrow,[role="button"]{tou
         if(seq.some(r=>!r)||!seq[0]?.t||!(seq[0].kg>0)){ fatto=false; break; }
         tecnica1(seq).forEach((sug,k)=>{ out.sets[slots[k]]={...sug,lkg:seq[k].kg,lreps:seq[k].reps}; });
       }
-      if(fatto){ out.note='Metodo Lippolis: prima serie col carico della volta scorsa, nella seconda aumenti; quando chiudi le ripetizioni col carico nuovo, nelle sedute dopo sale anche la serie successiva.'; return out; }
+      if(fatto){ out.note='Metodo Lippolis: prima serie col carico della volta scorsa, nella seconda aumenti; quando chiudi le ripetizioni col carico nuovo, nelle sedute dopo sale anche la serie successiva. Si suggerisce solo il carico.'; return out; }
       out.sets=[];
     }
     const dropTgt = mode==='drop' ? parseInt((String(ex.reps).match(/\d+/)||['8'])[0],10) : null;
@@ -2420,7 +2495,7 @@ button,input,textarea,select,a,label,.card-top,.field,.sgrow,[role="button"]{tou
         else {
           const diff=dropTgt-reps;
           if(diff<=0) s={dir:'up', kg:upKg(kg,st), why:'1° blocco chiuso ('+reps+'/'+dropTgt+')'};
-          else if(diff<=2) s={dir:'keep', kg:kg, why:reps+'/'+dropTgt+' sul 1° blocco: stesso peso, punta alle reps'};
+          else if(diff<=2) s={dir:'keep', kg:kg, why:reps+'/'+dropTgt+' sul 1° blocco: stesso peso'};
           else s={dir:'down', kg:downKg(kg,st), why:'1° blocco troppo lontano ('+reps+'/'+dropTgt+')'};
         }
       } else {
@@ -2431,15 +2506,15 @@ button,input,textarea,select,a,label,.card-top,.field,.sgrow,[role="button"]{tou
         else if(t.fix){
           const diff=t.lo-reps;
           if(diff<=0) s={dir:'up', kg:upKg(kg,st), why:'hai chiuso '+reps+' reps su '+t.lo};
-          else if(diff<=2) s={dir:'keep', kg:kg, why:reps+'/'+t.lo+' reps: stesso peso, punta alle reps'};
+          else if(diff<=2) s={dir:'keep', kg:kg, why:reps+'/'+t.lo+' reps: stesso peso'};
           else s={dir:'down', kg:downKg(kg,st), why:'troppe reps sotto il target ('+reps+'/'+t.lo+')'};
         } else {
           if(reps>t.hi){ s = kg>0 ? {dir:'up', kg:upKg(kg,st), why:'hai sforato il range ('+reps+'&gt;'+t.hi+')'} : {dir:'zav', kg:st, why:'range sforato a corpo libero: pronto per la zavorra'}; }
           else if(reps===t.hi){
             s = kg>0 ? {dir:'up', kg:upKg(kg,st), why:'tetto del range ('+reps+'/'+t.hi+'): rischi di sforare'} : {dir:'zav', kg:st, why:'tetto del range a corpo libero: pronto per la zavorra'};
           }
-          else if(reps<t.lo){ s = kg>0 ? {dir:'down', kg:downKg(kg,st), why:'sotto il range ('+reps+'&lt;'+t.lo+')'} : {dir:'keep', kg:0, why:'a corpo libero: consolida le reps'}; }
-          else if(reps===t.lo){ s={dir:'keep', kg:kg, why:'base del range ('+reps+'/'+t.lo+'-'+t.hi+'): stesso peso, punta ad almeno una in più'}; }
+          else if(reps<t.lo){ s = kg>0 ? {dir:'down', kg:downKg(kg,st), why:'sotto il range ('+reps+'&lt;'+t.lo+')'} : {dir:'keep', kg:0, why:'a corpo libero: stesso esercizio'}; }
+          else if(reps===t.lo){ s={dir:'keep', kg:kg, why:'base del range ('+reps+'/'+t.lo+'-'+t.hi+'): stesso peso'}; }
           else { s={dir:'keep', kg:kg, why:'dentro il range ('+reps+' su '+t.lo+'-'+t.hi+')'}; }
         }
       }
@@ -2601,7 +2676,7 @@ button,input,textarea,select,a,label,.card-top,.field,.sgrow,[role="button"]{tou
     const sg=supportsProgression?suggSets(ex):null;
     let suggHTML='';
     if(sg){
-      const chipTxt=(s)=> s.dir==='up'?('↑ '+fmtKgS(s.kg)+' kg') : s.dir==='down'?('↓ '+fmtKgS(s.kg)+' kg') : s.dir==='push'?('+1 rep · '+fmtKgS(s.kg)+' kg') : s.dir==='zav'?('+ zavorra '+fmtKgS(s.kg)+' kg') : ('= '+(s.kg>0?fmtKgS(s.kg)+' kg':'C.L.'));
+      const chipTxt=(s)=> s.dir==='up'?('↑ '+fmtKgS(s.kg)+' kg') : s.dir==='down'?('↓ '+fmtKgS(s.kg)+' kg') : s.dir==='zav'?('+ zavorra '+fmtKgS(s.kg)+' kg') : ('= '+(s.kg>0?fmtKgS(s.kg)+' kg':'C.L.'));
       const rows=sg.sets.map((s,i)=>{
         const peso=(s.lkg>0?fmtKgS(s.lkg)+' kg':'C.L.');
         const fillable=s.kg>0;
@@ -2792,24 +2867,39 @@ button,input,textarea,select,a,label,.card-top,.field,.sgrow,[role="button"]{tou
   }
   // Riferimento per giornata: lo stesso esercizio in due sedute diverse (es. Peck back il giorno dorso
   // e il giorno spalle) ha carichi diversi, e il confronto va fatto con la stessa seduta.
-  let ultimiPerGiorno = {}, nomiUltimi = {};
+  let ultimiPerGiorno = {}, nomiUltimi = {}, ultimiNormali = {}, perGiornoNormali = {};
   let scrollPrimaStorico = 0;
   function tornaAlloScroll(y){ view.scrollTop=y; requestAnimationFrame(()=>{ view.scrollTop=y; }); }
+  // Settimana di scarico: «Scarico» nella settimana (l'importatore toglie «— Scarico» dal titolo del giorno) o nel titolo.
+  function settimanaScarico(w){ return !!w && (/scarico/i.test(String(w.fase||'')) || (w.giorni||[]).some(g=>/scarico/i.test(String(g.titolo||'')))); }
+  function oggiScarico(){ const w=PROGRAMMA?.settimane?.[settCorr]; return settimanaScarico(w) || /scarico/i.test(String(giorni[giornoCorr]?.titolo||'')); }
+  function sedutaScarico(se){
+    if(se.scarico!=null) return !!se.scarico;
+    if(/scarico/i.test(String(se.titolo||''))) return true;
+    if(PROGRAMMA && se.prog===PROGRAMMA.nome) return settimanaScarico((PROGRAMMA.settimane||[]).find(w=>w.n===se.settimana));
+    return false;
+  }
+  // Riferimento per i carichi: le sedute di scarico non fanno da base alle settimane normali
+  // (né a un altro scarico): si parte dall'ultima seduta allenante, se esiste.
   function riferimento(ex){
     const g=giorni[giornoCorr];
     const key=chiaveEsercizio(ex);
-    const candidates=[g&&ultimiPerGiorno[g.titolo+'|'+key],ultimiPesi[key]];
+    const candidates=oggiScarico()
+      ? [ultimiNormali[key],ultimiPesi[key]]
+      : [g&&perGiornoNormali[g.titolo+'|'+key],ultimiNormali[key],g&&ultimiPerGiorno[g.titolo+'|'+key],ultimiPesi[key]];
     return candidates.find(record=>record&&record.unit!=='sec'&&(record.perLato==null||record.perLato===!!ex.perLato));
   }
   function ricalcolaUltimi(){
-    ultimiPesi={}; ultimiPerGiorno={}; nomiUltimi={};
+    ultimiPesi={}; ultimiPerGiorno={}; nomiUltimi={}; ultimiNormali={}; perGiornoNormali={};
     sessioni.slice().sort((a,b)=>a.ts-b.ts).forEach(se=> se.esercizi.forEach(e=>{
       const sets=(e.sets||[]).filter(st=>st.reps!=null);
       if(sets.length){
-        const record={sets,perSide:!!(e.uni||e.lati?.length),unit:e.unita,perLato:e.perLato};
+        const record={sets,perSide:!!(e.uni||e.lati?.length),unit:e.unita,perLato:e.perLato,
+          target:e.target||null, prog:se.prog||'', settimana:se.settimana, giorno:se.giorno, nome:e.nome, ms:e.ms||0};
         const key=chiaveEsercizio(e);
         ultimiPesi[key]=record; nomiUltimi[key]=e.ms>1?e.nome+' #'+e.ms:e.nome;
         ultimiPerGiorno[se.titolo+'|'+key]=record;
+        if(!sedutaScarico(se)){ ultimiNormali[key]=record; perGiornoNormali[se.titolo+'|'+key]=record; }
       }
     }));
   }
@@ -2824,6 +2914,8 @@ button,input,textarea,select,a,label,.card-top,.field,.sgrow,[role="button"]{tou
       if(rows.length || st.manual || st.note || st.segnalato){
         const o={nome:ex.nome, exerciseId:ex.id||null, sets:rows.map(r=>({...r.value,slot:r.i})), fatto:isDone(ex,st), note:st.note||'', segnalato:st.segnalato||null, unita:ex.unita||null, perLato:!!ex.perLato};
         if(ex.ms) o.ms=ex.ms;
+        // Ripetizioni e RIR prescritti quel giorno: servono a ricalcolare il carico se nella scheda dopo cambiano.
+        o.target={reps:ex.repsSerie?null:String(ex.reps??''), repsSerie:ex.repsSerie||null, rir:ex.rir??null};
         if(isUnilat(ex)){ o.uni=true; o.lati=rows.map(r=>LATI[r.i%2]); }
         out.push(o);
       }
@@ -2947,7 +3039,7 @@ button,input,textarea,select,a,label,.card-top,.field,.sgrow,[role="button"]{tou
     const tot=g.esercizi.length, fatti=countDone(day);
     if(fatti<tot && !confirm('Hai completato '+fatti+' esercizi su '+tot+'. Concludere comunque l\'allenamento?')) return false;
     const k=chiaveNota(day), nota=(noteSessione[k]||'').trim();
-    sessioni.push({id:uid(), ts:Date.now(), prog:PROGRAMMA.nome, programVersionId:versioneSchedaLocale||null, settimana:PROGRAMMA.settimane[settCorr].n, giorno:day, dt:g.dt, titolo:g.titolo, nota, esercizi:es});
+    sessioni.push({id:uid(), ts:Date.now(), prog:PROGRAMMA.nome, programVersionId:versioneSchedaLocale||null, settimana:PROGRAMMA.settimane[settCorr].n, scarico:oggiScarico(), giorno:day, dt:g.dt, titolo:g.titolo, nota, esercizi:es});
     if(nota) pushDiario('feedback', `<b>${g.titolo}</b><br>${nota.replace(/</g,'&lt;')}`);
     noteSessione[k]='';
     ricalcolaUltimi();
