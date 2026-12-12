@@ -45,9 +45,9 @@
     "Bayesian Curl": "esercizi/bayesian-curl.mp4",
     "Bayesian Curl ai Cavi Bassi": "esercizi/bayesian-curl.mp4",
     "Bayesian Curl Hammer": "esercizi/bayesian-curl.mp4",
-    "Curl Machine": "esercizi/curl-machine.mp4",
-    "Curl al Macchinario": "esercizi/curl-machine.mp4",
-    "Curl Bicipiti al Macchinario": "esercizi/curl-machine.mp4",
+    "Curl Machine": "esercizi/curl-bicipiti-al-macchinario.mp4",
+    "Curl al Macchinario": "esercizi/curl-bicipiti-al-macchinario.mp4",
+    "Curl Bicipiti al Macchinario": "esercizi/curl-bicipiti-al-macchinario.mp4",
     "Curl Panca Scott al Macchinario Presa Neutra": "esercizi/curl-machine.mp4",
     "Peck Back al Macchinario": "esercizi/peck-back.mp4",
     "Peck Back": "esercizi/peck-back.mp4",
@@ -55,7 +55,18 @@
     "Lateral Raise Machine": "esercizi/lateral-raise-machine.mp4",
     "Alzate Laterali al Macchinario": "esercizi/lateral-raise-machine.mp4",
     "Alzate Laterali al Macchinario con Braccia Piegate": "esercizi/lateral-raise-machine.mp4",
-    "Alzate Laterali al Macchinario con Braccia Distese": "esercizi/lateral-raise-machine.mp4"
+    "Alzate Laterali al Macchinario con Braccia Distese": "esercizi/lateral-raise-machine.mp4",
+    "Shoulder Press": "esercizi/shoulder-press.mp4",
+    "Shoulder Press con Presa Neutra (Macchinario)": "esercizi/shoulder-press.mp4",
+    "Bench Press": "esercizi/bench-press.mp4",
+    "Bench Press Convergente": "esercizi/bench-press.mp4",
+    "Bench Press alla Macchina": "esercizi/bench-press.mp4",
+    "Chest Press Presa Neutra": "esercizi/chest-press-presa-neutra.mp4",
+    "Curl con Manubri Alternato": "esercizi/curl-con-manubri-alternato.mp4",
+    "Curl Alternato": "esercizi/curl-con-manubri-alternato.mp4",
+    "Curl Manubri Alternati": "esercizi/curl-con-manubri-alternato.mp4",
+    "Curl con Manubri Alternato con Rotazione": "esercizi/curl-con-manubri-alternato.mp4",
+    "Bicipiti Manubri con Rotazione Alternati": "esercizi/curl-con-manubri-alternato.mp4"
   };
 
   var PAROLE_VUOTE = { a: 1, al: 1, alla: 1, allo: 1, ai: 1, alle: 1, gradi: 1, grado: 1 };
