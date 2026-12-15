@@ -1191,6 +1191,7 @@ button,input,textarea,select,a,label,.card-top,.field,.sgrow,[role="button"]{tou
 
 <script src="video-esercizi.js?v=20261212-video"></script>
 <script src="nomi-esercizi.js?v=20261210-nomi"></script>
+<script src="note-carichi.js?v=20261215-note"></script>
 <script>
   // Logout di emergenza sincrono: funziona anche se il modulo Supabase o la rete restano bloccati.
   window.lippolisLogoutNow = function(){
@@ -1273,9 +1274,11 @@ button,input,textarea,select,a,label,.card-top,.field,.sgrow,[role="button"]{tou
   // Macchinari che lavorano sempre a due gambe: mai unilaterali, qualunque cosa dica la nota.
   const RX_MAI_UNILAT=/\b(abdutt|addutt|abductor|adductor)\w*\b.*\b(macchin|machine)|\b(macchin|machine)\w*\b.*\b(abdutt|addutt|abductor|adductor)/i;
   // Sempre unilaterali anche se il nome non lo dice: alzate laterali al cavo (singolare: «ai cavi» resta a due braccia).
+  // Esecuzione alternata (curl alternato, affondi alternati…): carico e ripetizioni insieme, non per braccio.
+  const RX_ALTERNATO=/\balternat\w*/i;
   const RX_SEMPRE_UNILAT=/\balzat\w*\s+lateral\w*\b(?!.*\bcavi\b).*\bcavo\b/i;
   // Le regole sul nome (mai / sempre / «a due braccia») vincono sul segno dell'importatore, anche per le schede già caricate.
-  function isUnilat(ex){ if(!ex) return false; if(ex.cardio || ex.perLato) return false; if(RX_BILAT.test(String(ex.reps||''))||RX_BILAT.test(ex.note||'')) return false; if(RX_MAI_UNILAT.test(ex.nome||'')) return false; if(RX_SEMPRE_UNILAT.test(ex.nome||'')) return true; if(ex.unilaterale!=null) return !!ex.unilaterale; return RX_UNILAT.test(ex.nome||'') || /per (lato|gamba|braccio)/i.test(String(ex.reps||'')) || RX_NOTA_UNILAT.test(ex.note||''); }
+  function isUnilat(ex){ if(!ex) return false; if(ex.cardio || ex.perLato) return false; if(RX_BILAT.test(String(ex.reps||''))||RX_BILAT.test(ex.note||'')) return false; if(RX_MAI_UNILAT.test(ex.nome||'')||RX_ALTERNATO.test(ex.nome||'')) return false; if(RX_SEMPRE_UNILAT.test(ex.nome||'')) return true; if(ex.unilaterale!=null) return !!ex.unilaterale; return RX_UNILAT.test(ex.nome||'') || /per (lato|gamba|braccio)/i.test(String(ex.reps||'')) || RX_NOTA_UNILAT.test(ex.note||''); }
   function registraSerie(ex){ return !ex.cardio && !ex.timed && Number(ex.serie)>0; }
   // ====== TECNICHE PER SERIE (stripping, drop set, serie interrotte, rest-pause, top set, bake off) ======
   // Le prepara src/tecniche.mjs: ex.tecniche[i] = {t, blocchi, pausa, calo, reps, testo, passi} oppure null.
@@ -2380,8 +2383,13 @@ button,input,textarea,select,a,label,.card-top,.field,.sgrow,[role="button"]{tou
         if(uni&&i%2!==lato) continue;
         const t=tgtOggi(i); if(!t) continue;
         const centro=Math.round((t.lo+t.hi)/2), rir=rirOggi??2;
-        let kg=giuSulDisco(caricoPerRipetizioni(uno,centro+rir),st);
-        if(kg>maxKg*1.10) kg=giuSulDisco(maxKg*1.10,st);
+        // Arrotondato sugli scatti del carico che usa (manubri da 2 kg, pacco pesi…), partendo dal suo carico:
+        // in su al più vicino, in giù sempre per difetto. Mai oltre +10% (almeno uno scatto).
+        const ideale=caricoPerRipetizioni(uno,centro+rir), rifKg=(references[i]||mie[0]).kg;
+        let kg=ideale>=rifKg ? rifKg+Math.floor((ideale-rifKg)/st+0.5)*st : rifKg-Math.ceil((rifKg-ideale)/st-1e-9)*st;
+        const tetto=Math.max(maxKg*1.10,maxKg+st);
+        if(kg>tetto+1e-9) kg=rifKg+Math.floor((tetto-rifKg)/st+1e-9)*st;
+        kg=+Math.max(0,kg).toFixed(2);
         if(!(kg>0)) continue;
         const ref=references[i]||mie[0];
         out.sets[i]={dir:kg>ref.kg+1e-9?'up':kg<ref.kg-1e-9?'down':'keep',kg,lkg:ref.kg,lreps:ref.reps,
@@ -2396,6 +2404,64 @@ button,input,textarea,select,a,label,.card-top,.field,.sgrow,[role="button"]{tou
     if(!out.sets.some(Boolean)) return null;
     out.head='Bersaglio diverso dalla volta scorsa ('+descr+'): carico ricalcolato per oggi.';
     out.note='Carico stimato dalla volta scorsa (ripetizioni fatte + RIR) e portato al centro del range di oggi, arrotondato in giù.';
+    return out;
+  }
+  // ====== CARICHI DALLA NOTA DEL COACH (hanno la precedenza sul metodo classico) ======
+  const NOMI_RUOLO={B:'base',I:'sale',N:'carico nuovo',K:'stesso carico',U:'sale'};
+  function suggDaNota(ex,references,uni,n,st,conv,mode){
+    if(!window.ruoliCarichiDaNota) return null;
+    const perSerie=uni?Math.ceil(n/2):n;
+    const nota=window.ruoliCarichiDaNota(ex.note,{nome:ex.nome,n:perSerie});
+    if(!nota) return null;
+    const tgt=k=>parseTarget(ex.repsSerie?.[k]??ex.reps);
+    const perSet=nota.tipo!=='bn'||mode==='variabili';
+    const out={mode:'nota', head:'', sets:[]};
+    for(const lato of (uni?[0,1]:[0])){
+      const slots=Array.from({length:perSerie},(_,k)=>uni?2*k+lato:k).filter(i=>i<n);
+      const seq=slots.map(i=>references[i]||null);
+      const fatte=seq.filter(Boolean);
+      if(!fatte.length) continue;
+      if(perSet){
+        // ogni serie rispetto a se stessa: K resta, U sale di uno scatto se chiusa (B/N restano, I sale)
+        slots.forEach((i,k)=>{
+          const r=seq[k]; if(!r||!(r.kg>0)) return;
+          const ruolo=nota.tipo==='bn'?(nota.ruoli[k]==='I'?'U':'K'):nota.ruoli[k];
+          const soglia=nota.soglia??tgt(k)?.lo??0;
+          const sale=ruolo==='U'&&r.reps>=soglia;
+          const kg=sale?upKg(r.kg,st):r.kg;
+          out.sets[i]={dir:sale?'up':'keep',kg,lkg:r.kg,lreps:r.reps,why:ruolo==='U'?(sale?'la nota dice che questa serie sale':`la nota dice che sale, ma ${r.reps}/${soglia}: stesso carico finché non la chiudi`):'la nota dice che questa serie resta'};
+        });
+        continue;
+      }
+      // B = carico base (1ª serie della volta scorsa) · H = carico più alto raggiunto
+      const t0=tgt(0);
+      let B=(seq[0]||fatte[0]).kg, H=Math.max(...fatte.map(r=>r.kg));
+      if(!(B>0)) return null;
+      if(conv){ const c=conv.sets[slots[0]]; if(c?.kg>0){ B=c.kg; H=c.kg; } }
+      const pesante=seq.find((r,k)=>k>0&&r&&r.kg>=H-1e-9&&H>B+1e-9);
+      const chiusa=pesante&&t0?pesante.reps>=t0.lo:false, vicina=pesante&&t0?pesante.reps>=t0.lo-1:false;
+      let base=B, sale, nuovo;
+      if(H>B+1e-9){
+        // «se chiudi le ripetizioni, segnalo come nuovo carico»: il carico chiuso diventa la base e la 2ª sale ancora.
+        // Senza questa frase «carico aumentato» è quello già toccato (resta lì finché la nota non cambia).
+        if(chiusa){ const promuovi=nota.promuovi; base=promuovi?H:B; sale=promuovi?upKg(H,st):H; nuovo=H; }
+        else if(vicina){ sale=H; nuovo=H; }
+        else { sale=B; nuovo=B; }
+      } else { sale=upKg(B,st); nuovo=nota.tutte?B:upKg(B,st); }
+      slots.forEach((i,k)=>{
+        const ruolo=nota.ruoli[k]; const r=seq[k];
+        const kg=ruolo==='I'?sale:ruolo==='N'?nuovo:base;
+        const lkg=r?r.kg:null;
+        out.sets[i]={dir:lkg==null?'new':kg>lkg+1e-9?'up':kg<lkg-1e-9?'down':'keep',kg,lkg,lreps:r?r.reps:null,
+          why:'come dice la nota: '+(ruolo==='I'?(H>B+1e-9&&!chiusa?(vicina?`il carico nuovo (${fmtKgS(H)} kg) non era chiuso: riprovalo`:`a ${fmtKgS(H)} kg eri troppo sotto il range: torna a ${fmtKgS(B)} kg`):'sale di uno scatto'):ruolo==='N'?'carico nuovo':'carico base')};
+      });
+    }
+    if(!out.sets.some(Boolean)) return null;
+    // Riassunto per serie: «1ª base · 2ª sale · 3ª-4ª base»
+    const parti=[]; let k=0;
+    while(k<nota.ruoli.length){ let j=k; while(j+1<nota.ruoli.length&&nota.ruoli[j+1]===nota.ruoli[k]) j++; parti.push((k===j?(k+1)+'ª':(k+1)+'ª-'+(j+1)+'ª')+' '+NOMI_RUOLO[nota.ruoli[k]]); k=j+1; }
+    out.head='Come dice la nota del coach: '+(nota.tipo==='reps'?'si sale di ripetizioni, stesso carico su tutte le serie':nota.tipo==='tb'?nota.frase:parti.join(' · '))+'.';
+    out.note='La nota del coach ha la precedenza sulla progressione classica.'+(conv?' Ripetizioni diverse dalla volta scorsa: il carico base è stato ricalcolato.':'');
     return out;
   }
   // «Tutte e tre le serie con il carico…», «stesso carico su tutte le serie», «carico unico»…
@@ -2421,7 +2487,14 @@ button,input,textarea,select,a,label,.card-top,.field,.sgrow,[role="button"]{tou
     const references=Array.from({length:n},(_,i)=>{
       // Le sedute recenti conservano la posizione anche se una serie è stata saltata.
       const index=uni&&!perSide&&last.length<=n/2?Math.floor(i/2):i;
-      const set=bySlot.size?bySlot.get(i):last[index];
+      let set=bySlot.size?bySlot.get(i):last[index];
+      // La volta scorsa per lato (DX/SX), oggi insieme (es. esercizio alternato): carico più alto, ripetizioni più basse.
+      if(!uni&&perSide){
+        const a=bySlot.size?bySlot.get(2*i):last[2*i], b=bySlot.size?bySlot.get(2*i+1):last[2*i+1];
+        const ka=valoreSerie(a?.kg), kb=valoreSerie(b?.kg), ra=valoreSerie(a?.reps), rb=valoreSerie(b?.reps);
+        set=(a||b)?{kg:Math.max(ka??-1,kb??-1), reps:Math.min(ra??999,rb??999), rir:a?.rir??b?.rir}:null;
+        if(set&&(set.kg<0||set.reps===999)) set=null;
+      }
       const kg=valoreSerie(set?.kg), reps=valoreSerie(set?.reps);
       if(reps===null||reps<=0||kg===null||kg<0||kg===0&&!serieACorpoLibero(ex,i))return null;
       return {kg,reps};
@@ -2429,10 +2502,13 @@ button,input,textarea,select,a,label,.card-top,.field,.sgrow,[role="button"]{tou
     if(!references.some(Boolean))return null;
 
     // Ripetizioni (o RIR) diverse dalla volta scorsa, per es. 8-10 → scarico a 15-20: il carico si ricalcola.
-    if(mode==='range'||mode==='variabili'||mode==='drop'){
-      const conv=caricoPerRangeNuovo(ex,previous,references,uni,n,st);
-      if(conv) return conv;
+    const conv=(mode==='range'||mode==='variabili'||mode==='drop')?caricoPerRangeNuovo(ex,previous,references,uni,n,st):null;
+    // PRIMA LE NOTE: se la nota del coach dice come impostare le serie, si fa quello; il metodo classico solo se tace.
+    if(mode==='range'||mode==='variabili'){
+      const daNota=suggDaNota(ex,references,uni,n,st,conv,mode);
+      if(daNota) return daNota;
     }
+    if(conv) return conv;
     if(mode==='stripping'){ out.head='Stripping: stesso carico della serie precedente, a cedimento, poi −20% a ogni scarico.'; return out; }
 
     if(mode==='rm'){
@@ -2678,9 +2754,9 @@ button,input,textarea,select,a,label,.card-top,.field,.sgrow,[role="button"]{tou
     if(sg){
       const chipTxt=(s)=> s.dir==='up'?('↑ '+fmtKgS(s.kg)+' kg') : s.dir==='down'?('↓ '+fmtKgS(s.kg)+' kg') : s.dir==='zav'?('+ zavorra '+fmtKgS(s.kg)+' kg') : ('= '+(s.kg>0?fmtKgS(s.kg)+' kg':'C.L.'));
       const rows=sg.sets.map((s,i)=>{
-        const peso=(s.lkg>0?fmtKgS(s.lkg)+' kg':'C.L.');
+        const peso=s.lkg==null?'—':(s.lkg>0?fmtKgS(s.lkg)+' kg':'C.L.');
         const fillable=s.kg>0;
-        return `<tr class="sgrow${fillable?'':' nofill'}" data-si="${i}"><td>${slotLabel(ex,i)}</td><td>${peso}</td><td>${s.lreps}</td><td><span class="sg ${s.dir}">${chipTxt(s)}</span></td><td class="sgadd">${fillable?I.plus:''}</td></tr>`;
+        return `<tr class="sgrow${fillable?'':' nofill'}" data-si="${i}"><td>${slotLabel(ex,i)}</td><td>${peso}</td><td>${s.lreps??'—'}</td><td><span class="sg ${s.dir}">${chipTxt(s)}</span></td><td class="sgadd">${fillable?I.plus:''}</td></tr>`;
       }).join('');
       const why=sg.sets.map((s,i)=>`<b>S${slotLabel(ex,i)}:</b> ${s.why}`).join(' · ');
       suggHTML=`<div class="sugg"><div class="sugg-top"><span class="sugg-l">${I.spark} Progressione</span><button class="sugg-q" data-sugg-info aria-label="Come vengono calcolati">?</button>${sg.sets.some(s=>s.kg>0)?'<button class="sugg-apply">Usa tutti</button>':''}</div>${sg.head?`<div class="sugg-head">${sg.head}</div>`:''}${rows?`<table class="sc-table sugg-table"><thead><tr><th>Serie</th><th>Peso</th><th>Reps</th><th>Oggi</th><th></th></tr></thead><tbody>${rows}</tbody></table>`:''}<div class="sugg-hint" hidden>${sg.note?sg.note+' ':''}A sinistra la tua ultima sessione, a destra il carico suggerito per oggi: tocca una riga per inserirlo.${why?' '+why:''}</div></div>`;
