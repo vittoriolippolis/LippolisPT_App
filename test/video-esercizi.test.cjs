@@ -46,6 +46,10 @@ test("i video R2 si trovano per nome, senza badare a maiuscole e spazi", () => {
   for (const nome of ["Chest press inclinata presa neutra", "Chest Press"]) assert.equal(w.videoPerNome(nome), null, nome);
   for (const nome of ["curl alternato", "curl con manubri alternato", "Curl manubri alternati", "Curl con manubri alternato con rotazione", "Bicipiti Manubri con rotazione alternati"]) assert.equal(w.videoPerNome(nome), r2 + "curl-con-manubri-alternato.mp4", nome);
   for (const nome of ["Bicipiti manubri", "Curl Alternato con Spalla Intraruotata", "curl seduto alternato", "Curl Alternato su Panca Inclinata"]) assert.equal(w.videoPerNome(nome), null, nome);
+  for (const nome of ["Curl panca inclinata", "Bicipiti Manubri panca inclinata", "Curl con Manubri su Panca Inclinata"]) assert.equal(w.videoPerNome(nome), r2 + "curl-su-panca-inclinata.mp4", nome);
+  for (const nome of ["Curl su panca inclinata alternato", "Curl Singolo su Panca Inclinata", "hammer curl su panca inclinata"]) assert.equal(w.videoPerNome(nome), null, nome);
+  for (const nome of ["Curl al cavo basso", "curl al cavo", "Curl ai cavi bassi"]) assert.equal(w.videoPerNome(nome), r2 + "curl-al-cavo-basso.mp4", nome);
+  for (const nome of ["Curl ai Cavi Bassi con Maniglie", "Curl al cavo basso singolo", "Curl al cavo basso con corda", "Bayesian curl ai cavi bassi"]) assert.notEqual(w.videoPerNome(nome), r2 + "curl-al-cavo-basso.mp4", nome);
   for (const nome of ["Peck Back al macchinario", "Peck back", "Peck back gomiti alti"]) assert.equal(w.videoPerNome(nome), r2 + "peck-back.mp4", nome);
   assert.equal(w.videoPerNome("Peck back presa neutra"), null);
   for (const nome of ["Lateral raise machine", "Alzate Laterali al macchinario", "Alzate Laterali al Macchinario con Braccia Piegate", "Alzate Laterali al Macchinario con Braccia Distese"]) assert.equal(w.videoPerNome(nome), r2 + "lateral-raise-machine.mp4", nome);

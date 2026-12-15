@@ -66,7 +66,14 @@
     "Curl Alternato": "esercizi/curl-con-manubri-alternato.mp4",
     "Curl Manubri Alternati": "esercizi/curl-con-manubri-alternato.mp4",
     "Curl con Manubri Alternato con Rotazione": "esercizi/curl-con-manubri-alternato.mp4",
-    "Bicipiti Manubri con Rotazione Alternati": "esercizi/curl-con-manubri-alternato.mp4"
+    "Bicipiti Manubri con Rotazione Alternati": "esercizi/curl-con-manubri-alternato.mp4",
+    "Curl su Panca Inclinata": "esercizi/curl-su-panca-inclinata.mp4",
+    "Curl Panca Inclinata": "esercizi/curl-su-panca-inclinata.mp4",
+    "Bicipiti Manubri Panca Inclinata": "esercizi/curl-su-panca-inclinata.mp4",
+    "Curl con Manubri su Panca Inclinata": "esercizi/curl-su-panca-inclinata.mp4",
+    "Curl al Cavo Basso": "esercizi/curl-al-cavo-basso.mp4",
+    "Curl al Cavo": "esercizi/curl-al-cavo-basso.mp4",
+    "Curl ai Cavi Bassi": "esercizi/curl-al-cavo-basso.mp4"
   };
 
   var PAROLE_VUOTE = { a: 1, al: 1, alla: 1, allo: 1, ai: 1, alle: 1, gradi: 1, grado: 1 };
