@@ -254,6 +254,16 @@
   .qst-r{display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,1fr); gap:12px; padding:8px 0; border-top:1px solid var(--line-soft); font-size:13.5px;}
   .qst-r span{color:var(--muted);} .qst-r b{font-weight:500; white-space:pre-line;}
   .qst-r.att b{color:#C2410C; font-weight:600;}
+  /* scaricare questionari e storico in .md (anche dal telefono) */
+  .qst-dl{display:flex; justify-content:flex-end; padding-top:10px; border-top:1px solid var(--line-soft); margin-top:4px;}
+  .qst-dl .btn{display:inline-flex; align-items:center; gap:6px; min-height:40px;}
+  .qst-dl .btn svg{width:16px; height:16px;}
+  .weight-export{display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; padding:12px 14px; margin-bottom:14px; border:1px solid var(--line-soft); border-radius:12px; background:var(--surface);}
+  .weight-export strong{display:block; font-weight:600;} .weight-export small{display:block; color:var(--muted); font-size:12.5px; margin-top:2px;}
+  .weight-export-btns{display:flex; gap:8px; flex-wrap:wrap;}
+  .weight-export-btns .btn{min-height:42px;}
+  @media (max-width:640px){ .weight-export-btns{width:100%;} .weight-export-btns .btn{flex:1;} }
+  @media (max-width:640px){ .page-head .ph-actions{margin-left:0; width:100%;} .page-head .ph-actions .btn{flex:1 1 auto; min-height:42px;} }
   .mhead{display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; gap:10px;}
   .mhead .mt{font-family:'Archivo',system-ui,sans-serif; font-weight:600; font-size:18px; color:var(--text);}
   .mhead .add{background:var(--accent); color:var(--on-accent); font-family:'Archivo',system-ui,sans-serif; font-weight:600; font-size:12px; padding:8px 14px; border-radius:10px; border:0; cursor:pointer; flex:0 0 auto;}

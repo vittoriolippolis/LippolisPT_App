@@ -9,6 +9,7 @@ import { markChatRead } from "./chat.mjs";
 import { createNotifications } from "./notifications.mjs";
 import { listProgressPhotos, PHOTO_BUCKET, groupProgressPhotos, POSE_LABELS } from "./progress-photos.mjs";
 import { QUESTIONARI, testoRisposta, daNotare } from "./questionari.mjs";
+import { nomeFile, questionarioMd, storicoSchedaMd, pacchettoCambioSchedaMd } from "./export-md.mjs";
 import { AUTOMAZIONI_PREDEFINITE, NOMI_AUTOMAZIONI, SEGNAPOSTI, SEZIONI_APP, anteprimaTesto, normalizzaApp, normalizzaAutomazioni } from "./automazioni.mjs";
 
 const ui = window.CoachMock, $ = (id) => document.getElementById(id);
@@ -509,16 +510,62 @@ async function loadAthleteProgressPhotos(client){
     }
   }finally{refresh.disabled=false;}
 }
+// ====== File .md da scaricare anche dal telefono ======
+// iPhone: menu Condividi (Salva su File, WhatsApp, Drive…), perché lì il download diretto da app installata non va.
+// Android e PC: download diretto nella cartella Download.
+async function scaricaMd(nome,testo){
+  const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+  if(ios&&navigator.canShare){
+    for(const type of ["text/markdown","text/plain"]){
+      const file=new File([testo],nome,{type});
+      if(navigator.canShare({files:[file]})){ try{ await navigator.share({files:[file],title:nome}); }catch(error){ if(error?.name!=="AbortError")ui.toast("Condivisione non riuscita."); } return; }
+    }
+  }
+  const url=URL.createObjectURL(new Blob([testo],{type:"text/markdown;charset=utf-8"}));
+  const a=document.createElement("a"); a.href=url; a.download=nome; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),4000);
+  ui.toast("Scaricato: "+nome);
+}
+async function questionariCliente(c){
+  const {data,error}=await supabase.from("athlete_questionnaires").select("id,kind,program_key,answers,meta,created_at").eq("athlete_id",c.id).order("created_at",{ascending:false});
+  if(error)throw error; return data||[];
+}
+function sedutePerScheda(c,r){
+  return athleteSessions(snapshots.get(c.id)).filter(s=>s.program.toLocaleLowerCase("it")===r.name.toLocaleLowerCase("it")
+    &&(!r.start||new Date(s.ts).toISOString().slice(0,10)>=r.start)&&(!r.end||new Date(s.ts).toISOString().slice(0,10)<=r.end));
+}
+function programmaPerScheda(r){
+  if(!r?.published)return null;
+  let view=r.item?.program;
+  try{ if(view?.schemaVersion===2)view=toAthleteProgram(view); }catch(error){ return null; }
+  return view;
+}
+function storicoSchedaFile(c,r){
+  return {nome:nomeFile(c.nome,"Storico pesi",r.name),testo:storicoSchedaMd({cliente:c.nome,scheda:r,sedute:sedutePerScheda(c,r),pesate:weightHistory(c).weighIns,programma:programmaPerScheda(r)})};
+}
+async function pacchettoFile(c,r){
+  let questionari=[]; try{ questionari=await questionariCliente(c); }catch{ ui.toast("Questionari non caricati: il file conterrà solo lo storico."); }
+  return {nome:nomeFile(c.nome,"Cambio scheda",r.name),testo:pacchettoCambioSchedaMd({cliente:c.nome,scheda:r,sedute:sedutePerScheda(c,r),pesate:weightHistory(c).weighIns,programma:programmaPerScheda(r),questionari})};
+}
+// Scheda da usare per il cambio: l'ultima conclusa (la più recente), altrimenti quella in corso.
+function schedaPerCambio(c){
+  const {inCorso,concluse}=clientProgramList({snapshot:snapshots.get(c.id)||{},active:published.get(c.id),versions:versions.get(c.id)||[],today:today()});
+  const fine=r=>r.end||"";
+  return concluse.slice().sort((a,b)=>fine(b).localeCompare(fine(a)))[0]||inCorso[0]||null;
+}
+
 // Anamnesi e valutazioni compilate dal cliente nell'app (domande in questionari.mjs).
-function questionarioStrutturatoHTML(q,aperto){
+function questionarioStrutturatoHTML(q,aperto,i){
   const def=QUESTIONARI[q.kind]; if(!def)return "";
   const data=new Date(q.created_at).toLocaleDateString("it-IT",{day:"numeric",month:"long",year:"numeric"});
   const sedute=q.kind==="valutazione"&&q.meta?.sedutePreviste?` · ${q.meta.sedute}/${q.meta.sedutePreviste} sedute`:"";
   const titolo=q.kind==="anamnesi"?"Anamnesi":`Valutazione${q.meta?.scheda?" · "+q.meta.scheda:""}`;
   const attenzione=def.sezioni.flatMap(s=>s.domande).filter(d=>daNotare(d,q.answers));
   return `<details class="metric qst"${aperto?" open":""}><summary><b>${escape(titolo)}</b> · ${escape(data)}${escape(sedute)}${attenzione.length?` · <span class="qst-att">${attenzione.length} da notare</span>`:""}</summary>
-    ${def.sezioni.map(sez=>`<div class="qst-sez">${escape(sez.titolo)}</div>${sez.domande.map(d=>`<div class="qst-r${daNotare(d,q.answers)?" att":""}"><span>${escape(d.testo)}</span><b>${escape(testoRisposta(d,q.answers))}</b></div>`).join("")}`).join("")}</details>`;
+    ${def.sezioni.map(sez=>`<div class="qst-sez">${escape(sez.titolo)}</div>${sez.domande.map(d=>`<div class="qst-r${daNotare(d,q.answers)?" att":""}"><span>${escape(d.testo)}</span><b>${escape(testoRisposta(d,q.answers))}</b></div>`).join("")}`).join("")}
+    <div class="qst-dl"><button type="button" class="btn btn-ghost" data-qdl="${i}">${ui.I.download||""}Scarica</button></div></details>`;
 }
+const h1Questionari=c=>`# Questionari · ${c.nome}\n\n`;
 async function questionnaire(c){
   drawClient(c,"Questionari",'<p class="progress-copy">Caricamento…</p>');
   let compilati=[], richiesta=false;
@@ -532,10 +579,14 @@ async function questionnaire(c){
   const list=items(c,"questionnaires");
   const haAnamnesi=compilati?.some(q=>q.kind==="anamnesi");
   const strutturati=compilati===null?'<p class="progress-copy">Impossibile caricare anamnesi e valutazioni.</p>'
-    :(compilati.length?compilati.map((q,i)=>questionarioStrutturatoHTML(q,i===0)).join(""):"")
+    :(compilati.length?compilati.map((q,i)=>questionarioStrutturatoHTML(q,i===0,i)).join(""):"")
      +(haAnamnesi?"":`<div class="metric"><b>Anamnesi</b> · ${richiesta?"in attesa: il cliente la vede all'apertura dell'app":"non compilata"}</div>`);
   const altri=list.length?`<div class="qst-sez" style="margin-top:18px">Altri questionari</div>`+list.map(it=>`<details class="metric"><summary>${escape(it.title)} · ${it.answers?"Compilato":"Da compilare"}</summary>${it.questions.map((q,i)=>row(q,it.answers?.[i]||"In attesa")).join("")}</details>`).join(""):"";
-  drawClient(c,"Questionari",(strutturati||"")+altri||empty("Nessun questionario"),(haAnamnesi||richiesta||compilati===null?"":button("mockAskAnamnesi","Chiedi anamnesi"))+button("mockAssignForm","Assegna questionario",true));
+  drawClient(c,"Questionari",(strutturati||"")+altri||empty("Nessun questionario"),(compilati?.length?button("mockQstAll","Scarica tutti"):"")+(haAnamnesi||richiesta||compilati===null?"":button("mockAskAnamnesi","Chiedi anamnesi"))+button("mockAssignForm","Assegna questionario",true));
+  ui.main.querySelectorAll("[data-qdl]").forEach(b=>b.onclick=event=>{ event.preventDefault(); const q=compilati[+b.dataset.qdl];
+    scaricaMd(nomeFile(c.nome,q.kind==="anamnesi"?"Anamnesi":"Valutazione",q.kind==="anamnesi"?"":q.meta?.scheda,new Date(q.created_at).toISOString().slice(0,10)),questionarioMd(q,c.nome)+"\n"); });
+  const tutti=$("mockQstAll");
+  if(tutti)tutti.onclick=()=>scaricaMd(nomeFile(c.nome,"Questionari",new Date().toISOString().slice(0,10)),h1Questionari(c)+compilati.map(q=>questionarioMd(q,c.nome,2)).join("\n\n")+"\n");
   const ask=$("mockAskAnamnesi");
   if(ask)ask.onclick=async()=>{ ask.disabled=true; try{ const {error}=await supabase.rpc("coach_request_anamnesi",{p_athlete:c.id,p_required:true}); if(error)throw error; ui.toast("Anamnesi richiesta: il cliente la vedrà all'apertura dell'app."); questionnaire(c);}catch{ ask.disabled=false; ui.toast("Richiesta non riuscita. Riprova."); } };
   $("mockAssignForm").onclick=()=>{
@@ -757,7 +808,13 @@ function weightHistoryOverview(client){
 let weightTab="esercizi", weightPick=null, weightQuery="";
 function clientWeightHistory(client){
   weightPick=null; weightQuery="";
-  drawClient(client,"Storico pesi",'<div id="clientWeightHistory"></div>');
+  const scheda=schedaPerCambio(client);
+  drawClient(client,"Storico pesi",(scheda?`<div class="weight-export"><div><strong>${escape(scheda.name)}</strong><small>${scheda.ongoing?"Scheda in corso":"Ultima scheda conclusa"} · ${displayDate(scheda.start)} → ${displayDate(scheda.end)}</small></div>
+    <div class="weight-export-btns">${button("mockWeightMd","Scarica storico")}${button("mockWeightPack","Scarica cambio scheda",true)}</div></div>`:"")+'<div id="clientWeightHistory"></div>');
+  if(scheda){
+    $("mockWeightMd").onclick=()=>{ const f=storicoSchedaFile(client,scheda); scaricaMd(f.nome,f.testo+"\n"); };
+    $("mockWeightPack").onclick=async()=>{ const b=$("mockWeightPack"); b.disabled=true; try{ const f=await pacchettoFile(client,scheda); await scaricaMd(f.nome,f.testo); }finally{ if(b.isConnected)b.disabled=false; } };
+  }
   paintWeightHistory(weightHistory(client),athleteSessions(snapshots.get(client.id)));
 }
 
@@ -910,8 +967,10 @@ function programDetail(c,r){
       ${session.exercises.map(ex=>`<div class="weight-session-ex"><h3>${escape(ex.name)}</h3>${setsTable(ex.sets,ex.unit,false)}</div>`).join("")}</details>`).join("")
     :'<p class="weight-empty">Nessuna seduta registrata con questa scheda.</p>';
   drawClient(c,escape(r.name),`${info}${r.published?`<h2 class="ptgroup">Scheda</h2>${weeksHTML}`:""}<h2 class="ptgroup">Sedute registrate</h2>${sessionsHTML}`,
-    (r.published?button("mockDetailExport","Esporta"):"")+`<button type="button" class="btn btn-ghost btn-danger-ghost" id="mockDetailDelete">Elimina</button>`);
+    button("mockDetailStorico","Scarica storico pesi")+button("mockDetailPacchetto","Scarica pacchetto cambio scheda",true)+(r.published?button("mockDetailExport","Esporta"):"")+`<button type="button" class="btn btn-ghost btn-danger-ghost" id="mockDetailDelete">Elimina</button>`);
   $("back").onclick=()=>programHistory(c);
+  $("mockDetailStorico").onclick=()=>{ const f=storicoSchedaFile(c,r); scaricaMd(f.nome,f.testo+"\n"); };
+  $("mockDetailPacchetto").onclick=async()=>{ const b=$("mockDetailPacchetto"); b.disabled=true; try{ const f=await pacchettoFile(c,r); await scaricaMd(f.nome,f.testo); }finally{ if(b.isConnected)b.disabled=false; } };
   if(r.published)$("mockDetailExport").onclick=()=>exportProgram(c,r.item,(snapshots.get(c.id)?.sessioni||[]).slice().sort((a,b)=>b.ts-a.ts));
   $("mockDetailDelete").onclick=()=>deleteProgramRow(c,r);
 }
@@ -937,7 +996,7 @@ function exportProgram(c,item,workouts){
     }
   }
   const text=lines.join("\n");
-  ui.openModal(`<div class="modal-h"><h3>Esporta scheda</h3><button class="modal-x" id="mX">${ui.I.x}</button></div><div class="modal-b"><textarea id="expTa" class="exp-ta" readonly></textarea></div><div class="modal-f">${button("expCopy","Copia")}${button("expDl","Scarica .md",true)}</div>`);
+  ui.openModal(`<div class="modal-h"><h3>Esporta scheda</h3><button class="modal-x" id="mX">${ui.I.x}</button></div><div class="modal-b"><textarea id="expTa" class="exp-ta" readonly></textarea></div><div class="modal-f">${button("expCopy","Copia")}${button("expDl","Scarica",true)}</div>`);
   $("mX").onclick=ui.closeModal;$("expTa").value=text;
   $("expCopy").onclick=()=>navigator.clipboard.writeText(text).then(()=>ui.toast("Copiato")).catch(fail);
   $("expDl").onclick=()=>{
