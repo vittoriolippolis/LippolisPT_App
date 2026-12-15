@@ -25,7 +25,7 @@ function titoloQuestionario(q) {
 export function questionarioMd(q, cliente, livello = 1) {
   const def = QUESTIONARI[q.kind];
   if (!def) return "";
-  const righe = [h(livello, `${titoloQuestionario(q)} · ${cliente}`), "", `Compilato il ${dataLunga(q.created_at)}` +
+  const righe = [h(livello, `${titoloQuestionario(q)} · ${cliente}`), "", `Cliente: **${cliente}**`, "", `Compilato il ${dataLunga(q.created_at)}` +
     (q.kind === "valutazione" && q.meta?.sedutePreviste ? ` · ${q.meta.sedute}/${q.meta.sedutePreviste} sedute fatte` : "")];
   const domande = def.sezioni.flatMap(s => s.domande);
   const attenzione = domande.filter(d => daNotare(d, q.answers));
@@ -67,7 +67,7 @@ function prescrizioni(programma) {
 // sedute: athleteSessions(...) già filtrate sulla scheda · pesate: [{ts,v}] · programma: formato app (settimane)
 export function storicoSchedaMd({ cliente, scheda, sedute, pesate = [], programma = null, livello = 1 }) {
   const ordinate = sedute.slice().sort((a, b) => a.ts - b.ts);
-  const righe = [h(livello, `Storico pesi · ${scheda.name} · ${cliente}`), "",
+  const righe = [h(livello, `Storico pesi · ${scheda.name} · ${cliente}`), "", `Cliente: **${cliente}**`, "",
     `Dal ${scheda.start ? dataLunga(scheda.start) : "—"} al ${scheda.end ? dataLunga(scheda.end) : "—"} · ${scheda.ongoing ? "in corso" : "conclusa"}` +
     ` · ${ordinate.length} ${ordinate.length === 1 ? "seduta" : "sedute"}${scheda.expected ? ` su ${scheda.expected}` : ""}${scheda.skipped ? ` · ${scheda.skipped} saltate` : ""}`,
     "", "Formato serie: carico×ripetizioni @RIR (DX/SX per lato, C.L. = corpo libero)."];
@@ -116,7 +116,7 @@ export function pacchettoCambioSchedaMd({ cliente, scheda, sedute, pesate = [], 
     || questionari.filter(q => q.kind === "valutazione").sort((a, b) => new Date(b.created_at) - new Date(a.created_at))[0];
   const anamnesi = questionari.filter(q => q.kind === "anamnesi").sort((a, b) => new Date(b.created_at) - new Date(a.created_at))[0];
   const ultimaPesata = pesate.slice().sort((a, b) => b.ts - a.ts)[0];
-  const parti = [h(1, `Cambio scheda · ${cliente}`), "",
+  const parti = [h(1, `Cambio scheda · ${cliente}`), "", `Cliente: **${cliente}**`, "",
     `Scheda appena conclusa: **${scheda.name}** · preparato il ${dataLunga(Date.now())}` + (ultimaPesata ? ` · ultima pesata ${num.format(ultimaPesata.v)} kg (${dataBreve(ultimaPesata.ts)})` : ""),
     "", "Contenuto: valutazione della scheda · storico pesi · anamnesi."];
   parti.push("", valutazione ? questionarioMd(valutazione, cliente, 2) + (stessa(valutazione) ? "" : "\n\n_La valutazione è di un'altra scheda: il cliente non ha ancora compilato quella di questa._")

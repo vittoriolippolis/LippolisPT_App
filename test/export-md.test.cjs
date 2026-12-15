@@ -67,3 +67,16 @@ test("pannello coach: pulsanti per scaricare, condivisione su iPhone", () => {
   assert.match(coach, /if\(ios&&navigator\.canShare\)\{/);
   assert.match(coach, /await navigator\.share\(\{files:\[file\],title:nome\}\)/);
 });
+
+test("anamnesi con l'età e nome e cognome del cliente in ogni file", async () => {
+  const { ANAMNESI, VERSIONE } = await import(path.join(www, "src", "questionari.mjs"));
+  const eta = ANAMNESI.sezioni[0].domande[0];
+  assert.deepEqual({ id: eta.id, tipo: eta.tipo, unita: eta.unita }, { id: "eta", tipo: "numero", unita: "anni" });
+  assert.ok(VERSIONE >= 2);
+  const { questionarioMd, storicoSchedaMd, pacchettoCambioSchedaMd } = await import(path.join(www, "src", "export-md.mjs"));
+  assert.match(questionarioMd({ ...anamnesi, answers: { eta: 34 } }, "Rosa Argentiere"), /Cliente: \*\*Rosa Argentiere\*\*[\s\S]*Quanti anni hai\? \*\*34 anni\*\*/);
+  assert.match(storicoSchedaMd({ cliente: "Rosa Argentiere", scheda, sedute }), /Cliente: \*\*Rosa Argentiere\*\*/);
+  assert.match(pacchettoCambioSchedaMd({ cliente: "Rosa Argentiere", scheda, sedute }), /^# Cambio scheda · Rosa Argentiere\n\nCliente: \*\*Rosa Argentiere\*\*/);
+  assert.match(coach, /const nomeCompleto=c=>\[c\.first_name,c\.last_name\]/);
+  assert.doesNotMatch(coach, /Md\(\{cliente:c\.nome|questionarioMd\(q,c\.nome|nomeFile\(c\.nome/);
+});
