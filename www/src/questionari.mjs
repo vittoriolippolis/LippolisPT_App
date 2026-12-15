@@ -5,7 +5,7 @@
 //       si_no {dettaglio:{se:'si'|'no', domanda}} · testo · consenso
 // Ogni domanda è obbligatoria salvo facoltativa:true. Per cambiare le domande, aumentare VERSIONE.
 
-export const VERSIONE = 1;
+export const VERSIONE = 2; // 2: età nell'anamnesi (15/12/2026)
 
 const SI_NO_QUALE = (domanda) => ({ se: "si", domanda });
 
@@ -15,6 +15,7 @@ export const ANAMNESI = Object.freeze({
   intro: "Prima di preparare la tua scheda ho bisogno di conoscerti. Ci vogliono circa 5 minuti: le risposte le legge solo il tuo coach.",
   sezioni: [
     { titolo: "Dati fisici", domande: [
+      { id: "eta", testo: "Quanti anni hai?", tipo: "numero", min: 12, max: 99, step: 1, unita: "anni" },
       { id: "altezza", testo: "Quanto sei alto?", tipo: "numero", min: 120, max: 230, step: 1, unita: "cm" },
       { id: "peso", testo: "Quanto pesi adesso?", tipo: "numero", min: 30, max: 300, step: 0.1, unita: "kg" },
       { id: "sesso", testo: "Sesso", tipo: "scelta", opzioni: ["Uomo", "Donna", "Preferisco non dirlo"] }
