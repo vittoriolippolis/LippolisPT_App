@@ -563,7 +563,7 @@ function questionarioStrutturatoHTML(q,aperto,i){
   const attenzione=def.sezioni.flatMap(s=>s.domande).filter(d=>daNotare(d,q.answers));
   return `<details class="metric qst"${aperto?" open":""}><summary><b>${escape(titolo)}</b> · ${escape(data)}${escape(sedute)}${attenzione.length?` · <span class="qst-att">${attenzione.length} da notare</span>`:""}</summary>
     ${def.sezioni.map(sez=>`<div class="qst-sez">${escape(sez.titolo)}</div>${sez.domande.map(d=>`<div class="qst-r${daNotare(d,q.answers)?" att":""}"><span>${escape(d.testo)}</span><b>${escape(testoRisposta(d,q.answers))}</b></div>`).join("")}`).join("")}
-    <div class="qst-dl"><button type="button" class="btn btn-ghost" data-qdl="${i}">${ui.I.download||""}Scarica .md</button></div></details>`;
+    <div class="qst-dl"><button type="button" class="btn btn-ghost" data-qdl="${i}">${ui.I.download||""}Scarica</button></div></details>`;
 }
 const h1Questionari=c=>`# Questionari · ${c.nome}\n\n`;
 async function questionnaire(c){
@@ -582,7 +582,7 @@ async function questionnaire(c){
     :(compilati.length?compilati.map((q,i)=>questionarioStrutturatoHTML(q,i===0,i)).join(""):"")
      +(haAnamnesi?"":`<div class="metric"><b>Anamnesi</b> · ${richiesta?"in attesa: il cliente la vede all'apertura dell'app":"non compilata"}</div>`);
   const altri=list.length?`<div class="qst-sez" style="margin-top:18px">Altri questionari</div>`+list.map(it=>`<details class="metric"><summary>${escape(it.title)} · ${it.answers?"Compilato":"Da compilare"}</summary>${it.questions.map((q,i)=>row(q,it.answers?.[i]||"In attesa")).join("")}</details>`).join(""):"";
-  drawClient(c,"Questionari",(strutturati||"")+altri||empty("Nessun questionario"),(compilati?.length?button("mockQstAll","Scarica tutti .md"):"")+(haAnamnesi||richiesta||compilati===null?"":button("mockAskAnamnesi","Chiedi anamnesi"))+button("mockAssignForm","Assegna questionario",true));
+  drawClient(c,"Questionari",(strutturati||"")+altri||empty("Nessun questionario"),(compilati?.length?button("mockQstAll","Scarica tutti"):"")+(haAnamnesi||richiesta||compilati===null?"":button("mockAskAnamnesi","Chiedi anamnesi"))+button("mockAssignForm","Assegna questionario",true));
   ui.main.querySelectorAll("[data-qdl]").forEach(b=>b.onclick=event=>{ event.preventDefault(); const q=compilati[+b.dataset.qdl];
     scaricaMd(nomeFile(c.nome,q.kind==="anamnesi"?"Anamnesi":"Valutazione",q.kind==="anamnesi"?"":q.meta?.scheda,new Date(q.created_at).toISOString().slice(0,10)),questionarioMd(q,c.nome)+"\n"); });
   const tutti=$("mockQstAll");
@@ -810,7 +810,7 @@ function clientWeightHistory(client){
   weightPick=null; weightQuery="";
   const scheda=schedaPerCambio(client);
   drawClient(client,"Storico pesi",(scheda?`<div class="weight-export"><div><strong>${escape(scheda.name)}</strong><small>${scheda.ongoing?"Scheda in corso":"Ultima scheda conclusa"} · ${displayDate(scheda.start)} → ${displayDate(scheda.end)}</small></div>
-    <div class="weight-export-btns">${button("mockWeightMd","Storico .md")}${button("mockWeightPack","Cambio scheda .md",true)}</div></div>`:"")+'<div id="clientWeightHistory"></div>');
+    <div class="weight-export-btns">${button("mockWeightMd","Scarica storico")}${button("mockWeightPack","Scarica cambio scheda",true)}</div></div>`:"")+'<div id="clientWeightHistory"></div>');
   if(scheda){
     $("mockWeightMd").onclick=()=>{ const f=storicoSchedaFile(client,scheda); scaricaMd(f.nome,f.testo+"\n"); };
     $("mockWeightPack").onclick=async()=>{ const b=$("mockWeightPack"); b.disabled=true; try{ const f=await pacchettoFile(client,scheda); await scaricaMd(f.nome,f.testo); }finally{ if(b.isConnected)b.disabled=false; } };
@@ -967,7 +967,7 @@ function programDetail(c,r){
       ${session.exercises.map(ex=>`<div class="weight-session-ex"><h3>${escape(ex.name)}</h3>${setsTable(ex.sets,ex.unit,false)}</div>`).join("")}</details>`).join("")
     :'<p class="weight-empty">Nessuna seduta registrata con questa scheda.</p>';
   drawClient(c,escape(r.name),`${info}${r.published?`<h2 class="ptgroup">Scheda</h2>${weeksHTML}`:""}<h2 class="ptgroup">Sedute registrate</h2>${sessionsHTML}`,
-    button("mockDetailStorico","Storico pesi .md")+button("mockDetailPacchetto","Pacchetto cambio scheda .md",true)+(r.published?button("mockDetailExport","Esporta"):"")+`<button type="button" class="btn btn-ghost btn-danger-ghost" id="mockDetailDelete">Elimina</button>`);
+    button("mockDetailStorico","Scarica storico pesi")+button("mockDetailPacchetto","Scarica pacchetto cambio scheda",true)+(r.published?button("mockDetailExport","Esporta"):"")+`<button type="button" class="btn btn-ghost btn-danger-ghost" id="mockDetailDelete">Elimina</button>`);
   $("back").onclick=()=>programHistory(c);
   $("mockDetailStorico").onclick=()=>{ const f=storicoSchedaFile(c,r); scaricaMd(f.nome,f.testo+"\n"); };
   $("mockDetailPacchetto").onclick=async()=>{ const b=$("mockDetailPacchetto"); b.disabled=true; try{ const f=await pacchettoFile(c,r); await scaricaMd(f.nome,f.testo); }finally{ if(b.isConnected)b.disabled=false; } };
@@ -996,7 +996,7 @@ function exportProgram(c,item,workouts){
     }
   }
   const text=lines.join("\n");
-  ui.openModal(`<div class="modal-h"><h3>Esporta scheda</h3><button class="modal-x" id="mX">${ui.I.x}</button></div><div class="modal-b"><textarea id="expTa" class="exp-ta" readonly></textarea></div><div class="modal-f">${button("expCopy","Copia")}${button("expDl","Scarica .md",true)}</div>`);
+  ui.openModal(`<div class="modal-h"><h3>Esporta scheda</h3><button class="modal-x" id="mX">${ui.I.x}</button></div><div class="modal-b"><textarea id="expTa" class="exp-ta" readonly></textarea></div><div class="modal-f">${button("expCopy","Copia")}${button("expDl","Scarica",true)}</div>`);
   $("mX").onclick=ui.closeModal;$("expTa").value=text;
   $("expCopy").onclick=()=>navigator.clipboard.writeText(text).then(()=>ui.toast("Copiato")).catch(fail);
   $("expDl").onclick=()=>{

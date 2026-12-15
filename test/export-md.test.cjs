@@ -59,10 +59,11 @@ test("pacchetto cambio scheda: valutazione di quella scheda, storico, anamnesi",
 });
 
 test("pannello coach: pulsanti per scaricare, condivisione su iPhone", () => {
-  assert.match(coach, /data-qdl="\$\{i\}"/);
-  assert.match(coach, /button\("mockQstAll","Scarica tutti \.md"\)/);
-  assert.match(coach, /button\("mockDetailStorico","Storico pesi \.md"\)\+button\("mockDetailPacchetto","Pacchetto cambio scheda \.md",true\)/);
-  assert.match(coach, /button\("mockWeightMd","Storico \.md"\)\}\$\{button\("mockWeightPack","Cambio scheda \.md",true\)/);
+  assert.match(coach, /data-qdl="\$\{i\}">\$\{ui\.I\.download\|\|""\}Scarica<\/button>/);
+  assert.doesNotMatch(coach, /\.md"\)|Scarica \.md/);
+  assert.match(coach, /button\("mockQstAll","Scarica tutti"\)/);
+  assert.match(coach, /button\("mockDetailStorico","Scarica storico pesi"\)\+button\("mockDetailPacchetto","Scarica pacchetto cambio scheda",true\)/);
+  assert.match(coach, /button\("mockWeightMd","Scarica storico"\)\}\$\{button\("mockWeightPack","Scarica cambio scheda",true\)/);
   assert.match(coach, /if\(ios&&navigator\.canShare\)\{/);
   assert.match(coach, /await navigator\.share\(\{files:\[file\],title:nome\}\)/);
 });
