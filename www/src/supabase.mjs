@@ -1,4 +1,5 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+// supabase-js 2.120.1 incluso nel sito (prima da esm.sh: a ogni apertura risolveva la versione e scaricava più file).
+import { createClient } from "../vendor/supabase-js-2.120.1.mjs";
 
 const config = window.LIPPOLIS_SUPABASE_CONFIG || {};
 const missing = ["url", "publishableKey"].filter(

@@ -55,6 +55,19 @@ function secureMarkup() {
   Object.defineProperty(Element.prototype,"innerHTML",{...htmlProperty,set(html){htmlProperty.set.call(this,safeHTML(html));}});
 }
 
+// Conferma dentro il pannello. Al posto di confirm() del browser, che dentro un'altra app (WhatsApp, Claude,
+// Instagram…) viene bloccato: il tasto sembrava non fare niente (Elimina dal telefono, 16/12/2026).
+function conferma(testo,{titolo="Conferma",ok="Conferma",pericolo=false}={}){
+  return new Promise(resolve=>{
+    let fatto=false; const fine=v=>{ if(fatto)return; fatto=true; resolve(v); };
+    ui.openModal(`<div class="modal-h"><h3>${escape(titolo)}</h3><button type="button" class="modal-x" id="mX">${ui.I.x}</button></div>
+      <div class="modal-b">${String(testo).split(/\n\s*\n|\n/).filter(Boolean).map(t=>`<p>${escape(t)}</p>`).join("")}</div>
+      <div class="modal-f">${button("confNo","Annulla")}<button type="button" class="btn ${pericolo?"btn-danger":"btn-primary"}" id="confSi">${escape(ok)}</button></div>`);
+    $("mX").onclick=$("confNo").onclick=()=>{ ui.closeModal(); fine(false); };
+    $("confSi").onclick=()=>{ ui.closeModal(); fine(true); };
+    $("confNo").focus();
+  });
+}
 function showModal(title, fields, label, onSave) {
   ui.openModal(`<div class="modal-h"><h3>${escape(title)}</h3><button type="button" class="modal-x" id="mX">${ui.I.x}</button></div><div class="modal-b">${safeHTML(fields)}<p id="mockModalError" role="status"></p></div><div class="modal-f">${button("mockModalCancel","Annulla")}${button("mockModalSave",label,true)}</div>`);
   $("mX").onclick=$("mockModalCancel").onclick=ui.closeModal;
@@ -100,7 +113,7 @@ function setSaveStatus(message){const status=$("asTxt");if(status)status.textCon
 // Prima di cambiare account: salva il lavoro del pannello (come per «Esci»).
 async function saveBeforeLeave() {
   const saved = !workspaceLoaded || await saveWorkspace();
-  return saved || window.confirm("Le ultime modifiche non sono state salvate. Vuoi cambiare account comunque?");
+  return saved || await conferma("Le ultime modifiche non sono state salvate. Vuoi cambiare account comunque?",{titolo:"Cambia account",ok:"Cambia comunque"});
 }
 function openCoachAccounts() { openAccountMenu({ currentUid: uid, beforeLeave: saveBeforeLeave }); }
 function refreshAccountSwitch() { const b = $("coachSwitch"); if (b) b.hidden = !otherSavedAccounts(uid).length; }
@@ -114,7 +127,7 @@ async function signOutCoach() {
   ui.main.inert = true;
   try {
     const saved = !workspaceLoaded || await saveWorkspace();
-    if (saved || window.confirm("Le ultime modifiche non sono state salvate. Vuoi uscire comunque?")) {
+    if (saved || await conferma("Le ultime modifiche non sono state salvate. Vuoi uscire comunque?",{titolo:"Esci",ok:"Esci comunque"})) {
       await logout();
     }
   } finally {
@@ -160,15 +173,19 @@ function cacheClientSnapshot(clientId,state){
   stateRevisions.set(clientId,revision);
   return true;
 }
-async function loadDirectory() {
-  const epoch=++loadEpoch;
-  const [people,plans,sections,clientDrafts,urgent]=await Promise.all([
+function fetchDirectory(){
+  return Promise.all([
     supabase.from("profiles").select("*").eq("trainer_id",uid).eq("role","athlete").order("last_name"),
     supabase.from("programs").select("*").eq("coach_id",uid),
     supabase.from("coach_client_sections").select("*"),
     supabase.from("program_drafts").select("*").eq("coach_id",uid).eq("status","draft"),
     supabase.from("messages").select("id,athlete_id,text,created_at").eq("type","urgenza").order("created_at",{ascending:false}).limit(100)
   ]);
+}
+// prefetch: richieste già partite (all'avvio vanno in parallelo con il workspace)
+async function loadDirectory(prefetch) {
+  const epoch=++loadEpoch;
+  const [people,plans,sections,clientDrafts,urgent]=await (prefetch||fetchDirectory());
   if(epoch!==loadEpoch)return;
   replace(ui.clienti,checked(people).map(p=>({...p,nome:p.display_name||`${p.first_name} ${p.last_name}`,reg:p.created_at?.slice(0,10)||today(),attivo:p.status==="active"})));
   void loadClientPhotos().catch(()=>{});
@@ -481,7 +498,7 @@ function listFiles(c, section, title) {
   list.forEach((it,i)=>{
     $("mockFile"+i).onclick=()=>openFile("coach-client-files",it.path).catch(fail);
     $("mockRemoveFile"+i).onclick=async()=>{
-      if(!confirm("Eliminare questo allegato?"))return;
+      if(!await conferma("Eliminare questo allegato?",{titolo:"Elimina allegato",ok:"Elimina",pericolo:true}))return;
       try{await saveSection(c,section,{items:items(c,section).filter(x=>x.id!==it.id)});await supabase.storage.from("coach-client-files").remove([it.path]);listFiles(c,section,title);}catch(error){fail(error);}
     };
   });
@@ -736,7 +753,7 @@ function storeSignal(it){
 function clientInfo(c){
   drawClient(c,"Informazioni generali",row(c.nome,c.email)+row("Accesso",c.attivo?"Attivo":"Sospeso")+button("mockAccess",c.attivo?"Sospendi accesso":"Riattiva accesso")+button("mockExport","Esporta dati")+button("mockDeleteClient","Elimina cliente"));
   $("mockAccess").onclick=async()=>{
-    if(c.attivo&&!confirm("Sospendere l’accesso di questo cliente?"))return;
+    if(c.attivo&&!await conferma("Sospendere l’accesso di questo cliente?",{titolo:"Sospendi cliente",ok:"Sospendi",pericolo:true}))return;
     try{await adminCall("setClientAccess",{clientUid:c.id,accessAction:c.attivo?"suspend":"reactivate"});await loadDirectory();const next=ui.clienti.find(p=>p.id===c.id);ui.setClient(next,"info");}catch(error){fail(error);}
   };
   $("mockExport").onclick=async()=>{try{
@@ -925,7 +942,7 @@ function programHistory(c){
     ui.openProgramma(copy);
   };
   $("mockArchiveDraft"+i).onclick=async()=>{
-    if(!confirm("Archiviare questa bozza del cliente?"))return;
+    if(!await conferma("Archiviare questa bozza del cliente?",{titolo:"Archivia bozza",ok:"Archivia"}))return;
     try{
       await adminCall("archiveProgramDraft",{draftId:item.id});
       const index=ui.programmi.findIndex(p=>p.id===item.id);
@@ -940,7 +957,7 @@ async function deleteProgramRow(c,r){
     ?(r.ongoing?`Eliminare la scheda in corso «${r.name}»?\n\nIl cliente resterà senza scheda finché non ne pubblichi un'altra. Gli allenamenti già registrati restano nello storico.`
       :`Eliminare la scheda «${r.name}»?\n\nGli allenamenti già registrati restano nello storico.`)
     :`Eliminare «${r.name}» dallo storico?\n\nVerranno cancellate le ${r.done} sedute registrate dal ${displayDate(r.start)} al ${displayDate(r.end)}, con i loro carichi. Non si può annullare.`;
-  if(!confirm(what))return;
+  if(!await conferma(what,{titolo:r.published?"Elimina scheda":"Elimina dallo storico",ok:"Elimina",pericolo:true}))return;
   try{
     if(r.published)await adminCall("deleteProgramVersion",{clientUid:c.id,versionId:r.id});
     else await adminCall("deleteHistoryProgram",{clientUid:c.id,prog:r.name,from:r.start,to:r.end});
@@ -1060,7 +1077,7 @@ function exerciseAttachments(ex) {
     }catch(error){fail(error);}
     finally{if($("attAdd"))$("attAdd").disabled=false;}
   };
-  $("attDel").onclick=async()=>{if(!confirm("Rimuovere l’allegato dalla libreria?"))return;Object.assign(ex,{video:"",videoStoragePath:"",attachmentPath:"",attachmentName:"",clip:false});if(await saveExercise(ex))ui.renderEsercizio();};
+  $("attDel").onclick=async()=>{if(!await conferma("Rimuovere l’allegato dalla libreria?",{titolo:"Rimuovi allegato",ok:"Rimuovi",pericolo:true}))return;Object.assign(ex,{video:"",videoStoragePath:"",attachmentPath:"",attachmentName:"",clip:false});if(await saveExercise(ex))ui.renderEsercizio();};
 }
 
 // ---- Impostazioni del PT su database: messaggi automatici e app cliente (tabella coach_settings) ----
@@ -1190,7 +1207,7 @@ function settings(panel,tab){
     settings(panel,tab);
   });
   $("mockSettingAdd").onclick=()=>edit();
-  entries.forEach((it,i)=>{$("mockSettingEdit"+i).onclick=()=>edit(it);$("mockSettingRemove"+i).onclick=async()=>{if(confirm("Rimuovere la voce?")){entries.splice(i,1);if(await saveWorkspace())settings(panel,tab);}};});
+  entries.forEach((it,i)=>{$("mockSettingEdit"+i).onclick=()=>edit(it);$("mockSettingRemove"+i).onclick=async()=>{if(await conferma("Rimuovere la voce?",{titolo:"Rimuovi",ok:"Rimuovi",pericolo:true})){entries.splice(i,1);if(await saveWorkspace())settings(panel,tab);}};});
 }
 
 const biaFields={
@@ -1309,6 +1326,8 @@ async function start(){
     profile=session.profile;uid=session.user.uid;updateIdentity();
     $("coachLogout").disabled=false;
     rememberAccount(profile,session.user).then(refreshAccountSwitch).catch(()=>{});
+    // workspace e clienti in parallelo: un solo giro di attesa invece di due
+    const directory=fetchDirectory(); directory.catch(()=>{});
     const saved=checked(await supabase.from("coach_workspaces").select("content,revision").eq("coach_id",uid).maybeSingle());
     for(const ex of ui.libreria)ex.id="catalog:"+ex.nome;
     if(saved){
@@ -1333,7 +1352,7 @@ async function start(){
       ],
       onOpen:openNotification,onChange:checkCalendarAlerts
     });
-    await loadDirectory();
+    await loadDirectory(directory);
     workspaceSignature=JSON.stringify(workspacePayload());workspaceLoaded=true;
     const badge=document.createElement("div");
     badge.className="autosave";
@@ -1435,7 +1454,7 @@ function schedaImportHTML(r,i){
   </div>`;
 }
 async function importaSchedeExcel(){
-  if(typeof XLSX==="undefined")return ui.toast("Lettore Excel non caricato: controlla la connessione e riapri il pannello.");
+  const lettore=window.caricaXLSX?.(); lettore?.catch(()=>{});
   let file=[], risultati=[], fatto=false;
   ui.openModal(`<div class="modal-h"><h3>Importa schede Excel</h3><button type="button" class="modal-x" id="mX">${ui.I.x}</button></div>
     <div class="modal-b">
@@ -1462,6 +1481,7 @@ async function importaSchedeExcel(){
     for(const f of file){
       let r;
       try{
+        await lettore;
         const fogli=await leggiExcel(f);
         r=fogli.map(righe=>preparaScheda({nomeFile:f.name,righe,clienti:ui.clienti,libreria,inizio})).find(x=>x.errore!=="nessun giorno/esercizio trovato nel file")
           ||preparaScheda({nomeFile:f.name,righe:[],clienti:ui.clienti,libreria,inizio});
@@ -1508,7 +1528,7 @@ async function importaSchedeExcel(){
   };
 }
 
-window.CoachDB={importaSchedeExcel,birthDate,bodyWeightPanel,saveWorkspace,syncWorkspace,deleteProgram,deleteMealPlan,saveProgram,assignProgram,publishNutrition,confirmNutritionDayDeletion,createClient,openClient,programHistory,clientSection,weightHistoryOverview,addMeasure,metricActions,createExercise,saveExercise,exerciseAttachments,settings,sendPriority,storeSignal,recipes,renderInbox,editCalendarReminder,deleteCalendarReminder};
+window.CoachDB={conferma,importaSchedeExcel,birthDate,bodyWeightPanel,saveWorkspace,syncWorkspace,deleteProgram,deleteMealPlan,saveProgram,assignProgram,publishNutrition,confirmNutritionDayDeletion,createClient,openClient,programHistory,clientSection,weightHistoryOverview,addMeasure,metricActions,createExercise,saveExercise,exerciseAttachments,settings,sendPriority,storeSignal,recipes,renderInbox,editCalendarReminder,deleteCalendarReminder};
 $("coachLogout").onclick=signOutCoach;
 $("coachSwitch").onclick=openCoachAccounts;
 void start();
