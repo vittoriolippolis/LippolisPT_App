@@ -40,3 +40,15 @@ test("salvataggi con tempo massimo e pulsante che mostra «Attendere…» (Elimi
   assert.match(coach, /submit\.textContent="Attendere…";/);
   assert.match(coach, /finally\{submit\.disabled=false; submit\.textContent=testo;\}/);
 });
+
+test("Elimina in Workout: richiesta per la sola scheda e limite anche se si blocca il rinnovo dell'accesso", () => {
+  const sql = fs.readFileSync(path.join(root, "supabase", "migrations", "202612160001_elimina_dalla_libreria.sql"), "utf8");
+  assert.match(sql, /private\.is_active_coach\(v_actor\)/);
+  assert.match(sql, /revoke all on function public\.coach_delete_library_item\(text, text\) from public, anon, authenticated;/);
+  assert.match(coach, /return entroTempo\(Promise\.resolve\(builder\.abortSignal\(ctrl\.signal\)\),ms\)/);
+  assert.match(coach, /conLimite\(supabase\.rpc\("coach_delete_library_item"/);
+  assert.match(coach, /await deleteLibraryItem\("programs",ui\.programmi,p\);/);
+  assert.match(coach, /await deleteLibraryItem\("mealPlans",ui\.pianiAlimentari,p\);/);
+  const sb = fs.readFileSync(path.join(root, "www", "src", "supabase.mjs"), "utf8");
+  assert.match(sb, /global: \{ fetch: fetchConLimite \}/);
+});

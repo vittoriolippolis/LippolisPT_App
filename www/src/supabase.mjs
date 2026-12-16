@@ -8,9 +8,19 @@ const missing = ["url", "publishableKey"].filter(
 
 export const supabaseConfigured = missing.length === 0;
 export const missingSupabaseKeys = missing;
+// Il rinnovo dell'accesso non aveva un tempo massimo: se restava appeso (telefono che sospende la pagina,
+// rete che cambia) bloccava per sempre tutte le richieste successive. Dopo 10 secondi si interrompe e riprova.
+function fetchConLimite(input, init = {}) {
+  const url = typeof input === "string" ? input : input?.url || String(input);
+  if (!url.includes("/auth/v1/")) return fetch(input, init);
+  const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), 10000);
+  if (init.signal?.aborted) ctrl.abort(); else init.signal?.addEventListener("abort", () => ctrl.abort(), { once: true });
+  return fetch(input, { ...init, signal: ctrl.signal }).finally(() => clearTimeout(timer));
+}
 export const supabase = supabaseConfigured
   ? createClient(config.url, config.publishableKey, {
-      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+      global: { fetch: fetchConLimite }
     })
   : null;
 
