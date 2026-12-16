@@ -79,7 +79,7 @@ test("pannello coach: Importa Excel in Workout e nella programmazione del client
   assert.match(html, /id="impXls">'\+I\.upload\+' Importa Excel<\/button>/);
   assert.match(html, /window\.CoachDB\?\.importaSchedeExcel\?\.\(\)/);
   assert.match(coach, /button\("mockImportXls","Importa Excel"\)/);
-  assert.match(coach, /window\.CoachDB=\{importaSchedeExcel,/);
+  assert.match(coach, /window\.CoachDB=\{conferma,importaSchedeExcel,/);
   assert.match(coach, /adminCall\("saveProgramDraft",\{clientUid:r\.cliente\.id,draftId:null,expectedRevision:0,program:r\.programma\}\)/);
   assert.match(coach, /if\(attiva\.version_id!==esito\.versionId\)throw new Error/);
   assert.match(coach, /fromStoredProgram\(\{id:vecchia\?\.id\|\|crypto\.randomUUID\(\),nome:r\.nome,formato:"app",program:r\.programma/);
