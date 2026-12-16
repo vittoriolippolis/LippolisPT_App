@@ -90,12 +90,12 @@ function workspacePayload() {
 }
 // Richiesta al database con un tempo massimo: sul telefono una richiesta rimasta appesa bloccava tutti i
 // salvataggi successivi (es. Elimina in Workout che «non faceva niente»). Scaduto il tempo si può riprovare.
-const LENTO="Il database non risponde: controlla la connessione e riprova.";
+const LENTO="Il database non risponde. Riprova; se succede ancora, chiudi e riapri il pannello.";
 function conLimite(builder,ms=window.__limiteMs||25000){
-  const ctrl=new AbortController(), timer=setTimeout(()=>ctrl.abort(),ms);
-  return Promise.resolve(builder.abortSignal(ctrl.signal)).then(
-    r=>{ clearTimeout(timer); return ctrl.signal.aborted&&r?.error?{data:null,error:{message:LENTO,code:"TIMEOUT"}}:r; },
-    e=>{ clearTimeout(timer); throw ctrl.signal.aborted?new Error(LENTO):e; });
+  // L'abort ferma solo la richiesta di rete: se l'attesa è prima (rinnovo dell'accesso) non arriva mai,
+  // quindi il limite vale comunque con entroTempo («Attendere…» infinito, 16/12/2026).
+  const ctrl=new AbortController();
+  return entroTempo(Promise.resolve(builder.abortSignal(ctrl.signal)),ms).catch(e=>{ ctrl.abort(); throw e; });
 }
 function entroTempo(promessa,ms=window.__limiteMs||25000){
   let timer; return Promise.race([promessa,new Promise((_,ko)=>{timer=setTimeout(()=>ko(new Error(LENTO)),ms);})]).finally(()=>clearTimeout(timer));
@@ -250,6 +250,21 @@ async function syncWorkspace(){
   return a||b;
 }
 
+// Toglie una sola voce dalla libreria con una richiesta minuscola, senza rimandare tutto il workspace
+// e senza aspettare gli altri salvataggi in coda. La voce sparisce dal pannello solo a eliminazione riuscita.
+async function deleteLibraryItem(kind,list,item){
+  const pulito=workspaceSignature===JSON.stringify(workspacePayload());
+  const esito=checked(await conLimite(supabase.rpc("coach_delete_library_item",{p_kind:kind,p_id:String(item.id)})));
+  deletedLibraryIds.add(item.id);
+  const index=list.findIndex(x=>x.id===item.id); if(index>=0)list.splice(index,1);
+  // revisione successiva alla nostra = nessun altro ha scritto nel frattempo; altrimenti ci pensa syncWorkspace
+  if(esito?.found&&esito.revision===workspaceRevision+1){
+    workspaceRevision=esito.revision;
+    if(pulito)workspaceSignature=JSON.stringify(workspacePayload());
+  }
+  // voce vecchia senza id nel database: lì non si trova per id, serve il salvataggio completo
+  if(!esito?.found&&!item._remote&&!await saveWorkspace())throw new Error("Eliminazione non salvata: riprova.");
+}
 function deleteProgram(p){
   return new Promise(resolve=>{
     showModal("Elimina programmazione",`<p>Eliminare «${escape(p.nome)}» dalla libreria Workout?</p><p>Le schede già pubblicate ai clienti non cambiano.</p>`,"Elimina",async ()=>{
@@ -257,9 +272,7 @@ function deleteProgram(p){
         try{ await entroTempo(adminCall("archiveProgramDraft",{draftId:p._remote.id})); }
         catch(error){ if(!/non trovata|non archiviabile/i.test(String(error?.message||"")))throw error; }
       }
-      deletedLibraryIds.add(p.id);
-      const index=ui.programmi.indexOf(p); if(index>=0)ui.programmi.splice(index,1);
-      if(!await saveWorkspace())throw new Error("Eliminazione non salvata: riprova.");
+      await deleteLibraryItem("programs",ui.programmi,p);
       ui.toast("Programmazione eliminata");resolve(true);
     });
     $("mockModalCancel").addEventListener("click",()=>resolve(false));$("mX").addEventListener("click",()=>resolve(false));
@@ -279,10 +292,8 @@ function deleteMealPlan(p){
   return new Promise(resolve=>{
     showModal("Elimina piano alimentare",`<p>Eliminare «${escape(p.nome)}» dai piani alimentari?</p>${extra}`,"Elimina",async ()=>{
       const unassign=!!$("mockUnassign")?.checked;
-      if(unassign)for(const a of assigned)await saveSection(a.client,"nutrition",{});
-      deletedLibraryIds.add(p.id);
-      const index=ui.pianiAlimentari.indexOf(p); if(index>=0)ui.pianiAlimentari.splice(index,1);
-      if(!await saveWorkspace())throw new Error("Eliminazione non salvata: riprova.");
+      if(unassign)for(const a of assigned)await entroTempo(saveSection(a.client,"nutrition",{}));
+      await deleteLibraryItem("mealPlans",ui.pianiAlimentari,p);
       ui.toast(unassign?"Piano eliminato e tolto al cliente":"Piano eliminato");resolve(true);
     });
     $("mockModalCancel").addEventListener("click",()=>resolve(false));$("mX").addEventListener("click",()=>resolve(false));
