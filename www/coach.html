@@ -255,6 +255,21 @@
   .qst-r span{color:var(--muted);} .qst-r b{font-weight:500; white-space:pre-line;}
   .qst-r.att b{color:#C2410C; font-weight:600;}
   /* scaricare questionari e storico in .md (anche dal telefono) */
+  /* import delle schede Excel dal pannello (anche da telefono) */
+  .impx-hint{font-size:13.5px; color:var(--muted); line-height:1.5; margin:0 0 12px;}
+  .impx-file{display:flex; align-items:center; justify-content:center; gap:10px; min-height:56px; padding:12px; border:1.5px dashed var(--line); border-radius:12px; background:var(--surface2); color:var(--text); font-weight:600; cursor:pointer; text-align:center; overflow-wrap:anywhere;}
+  .impx-file svg{width:20px; height:20px; flex:0 0 auto;} .impx-file input{position:absolute; width:1px; height:1px; opacity:0;}
+  .impx-opz{display:flex; flex-wrap:wrap; align-items:flex-end; gap:8px 16px; margin:12px 0;} .impx-opz .fld{margin:0;}
+  .impx-forza{display:flex; align-items:center; gap:8px; font-size:13.5px; color:var(--muted); min-height:42px;}
+  .impx-card{border:1px solid var(--line-soft); border-left:4px solid var(--line); border-radius:12px; padding:12px 14px; margin:10px 0; background:var(--surface);}
+  .impx-card[data-st="ok"]{border-left-color:var(--accent);} .impx-card[data-st="err"]{border-left-color:#C2410C;} .impx-card[data-st="lib"],.impx-card[data-st="gia"]{border-left-color:var(--muted2);}
+  .impx-h{display:flex; justify-content:space-between; align-items:baseline; gap:10px; flex-wrap:wrap;} .impx-h strong{font-weight:600;}
+  .impx-st{font-size:12.5px; font-weight:600; color:var(--muted);} .impx-card[data-st="ok"] .impx-st{color:var(--accent-ink,var(--accent));} .impx-card[data-st="err"] .impx-st,.impx-err{color:#C2410C;}
+  .impx-r,.impx-err{font-size:13px; margin:6px 0 0; line-height:1.45;} .impx-r{color:var(--muted);}
+  .impx-avv{margin:8px 0 0; padding-left:0; list-style:none; font-size:12.5px; color:#B45309;}
+  .impx-card details{margin-top:8px; font-size:13px;} .impx-card summary{cursor:pointer; color:var(--text); font-weight:500; min-height:32px; display:flex; align-items:center;}
+  .impx-g{margin:8px 0;} .impx-g small{color:var(--muted);} .impx-g ol{margin:4px 0 0; padding-left:0; list-style:none;}
+  .impx-g li{padding:3px 0; border-bottom:1px solid var(--line-soft);} .impx-g li span{display:inline-block; min-width:26px; font-family:var(--mono,monospace); color:var(--muted);}
   .qst-dl{display:flex; justify-content:flex-end; padding-top:10px; border-top:1px solid var(--line-soft); margin-top:4px;}
   .qst-dl .btn{display:inline-flex; align-items:center; gap:6px; min-height:40px;}
   .qst-dl .btn svg{width:16px; height:16px;}
@@ -2853,8 +2868,9 @@ button{transition:background-color .15s var(--ease), border-color .15s var(--eas
     window.CoachDB?.syncWorkspace?.()?.catch?.(()=>{});
     const body=document.getElementById('wtBody');
     if(workoutTab==='prog'){
-      body.innerHTML='<div class="bar-row"><div class="search grow"><span>'+I.search+'</span><input id="progSearch" placeholder="Cerca una programmazione…"></div><button class="btn btn-primary" id="crea">'+I.plus+' Crea</button></div><div class="list" id="progList"></div>';
+      body.innerHTML='<div class="bar-row"><div class="search grow"><span>'+I.search+'</span><input id="progSearch" placeholder="Cerca una programmazione…"></div><button class="btn btn-ghost" id="impXls">'+I.upload+' Importa Excel</button><button class="btn btn-primary" id="crea">'+I.plus+' Crea</button></div><div class="list" id="progList"></div>';
       document.getElementById('crea').onclick=()=>openCreaProgramma();
+      document.getElementById('impXls').onclick=()=>window.CoachDB?.importaSchedeExcel?.();
       fillProg('');
       document.getElementById('progSearch').addEventListener('input',e=>fillProg(e.target.value));
     } else {
