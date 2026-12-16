@@ -1,0 +1,40 @@
+// Collegamenti «nome nell'Excel» → «nome nella libreria dell'app» usati dall'import delle schede
+// (copia di "nomi_esercizi" e "unilaterali_predefiniti" di lpt_config.json sul PC, 16/12/2026).
+// Con un collegamento la scheda tiene il nome dell'Excel: dalla libreria si prendono solo muscolo e video.
+export const NOMI_ESERCIZI = Object.freeze({
+  "Aperture posteriori singole al cavo basso": "Aperture Posteriori Singola al Cavo Basso",
+  "Estensioni al cavo alto con corda singole": "Estensioni Tricipiti Singole al Cavo Alto con Corda",
+  "Leg curl da sdraiato": "Leg Curl sdraiato",
+  "Adductor machine con busto in avanti": "Adductor machine",
+  "Abductor machine in piedi": "Abduttori macchinario in piedi",
+  "Pull down al cavo alto con corda": "Pull Down cavo alto corda",
+  "Pectoral machine": "Croci Pectoral Machine",
+  "Croci ai cavi alti": "Croci ai cavi",
+  "Hyperextension con disco": "Hyperextension",
+  "Abductor machine": "Abduttori alla macchina da seduta",
+  "Croci ai cavi da seduto": "Croci ai Cavi Seduto",
+  "Alzate laterali ai cavi in piedi": "Alzate Laterali al Cavo Basso, in Piedi",
+  "Curl su panca inclinata alternato": "Curl Alternato su Panca Inclinata",
+  "Chest press inclinata presa neutra": "Chest Press Inclinata",
+  "Calf raises alla leg press": "Calf Raises alla Pressa a 45°",
+  "Spinte su panca inclinata con manubri presa neutra": "Spinte con manubri presa neutra su panca inclinata",
+  "Rematore su panca inclinata con manubri": "Rematore con Manubri su Panca Inclinata",
+  "Incline bayesian curl": "bayesian curl",
+  "Spinte su panca inclinata con manubri uniti": "Spinte con Manubri Uniti su Panca a 30°",
+  "Military press al multipower": "Lento Avanti al Multipower",
+  "French press al cavo basso con corda su panca inclinata": "French Press cavo basso su panca",
+  "Slanci posteriori al cavo": "Slanci Posteriori al Cavo Basso con Incrocio dietro",
+  "Calf raises alla leg press con punte dei piedi all'esterno": "Calf Raises alla Pressa a 45°",
+  "Face pull al cavo alto": "face pull",
+  "Push down al cavo con corda su panca inclinata": "Push Down con Corda su Panca Inclinata",
+  "Rematore con manubrio su panca": "Rematore Singolo con manubrio su panca",
+  "Alzate laterali con manubri": "Alzate laterali manubri",
+  "Rowing presa prona": "Low Row Presa Prona",
+  "Pulley con presa larga": "Pulley con Barra Larga",
+  "Alzate laterali con manubri seduto": "alzate laterali  da seduto",
+  "Camminata": "Tapis Roulant",
+  "Peck back presa neutra": "Peck back gomiti alti",
+  "Bayesian curl ai cavi bassi": "bayesian curl",
+  "Hammer curl su panca inclinata alternato": "hammer curl su panca inclinata"
+});
+export const UNILATERALI_PREDEFINITI = Object.freeze(["Bayesian curl"]);

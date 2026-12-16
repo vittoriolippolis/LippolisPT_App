@@ -9,6 +9,7 @@ import { markChatRead } from "./chat.mjs";
 import { createNotifications } from "./notifications.mjs";
 import { listProgressPhotos, PHOTO_BUCKET, groupProgressPhotos, POSE_LABELS } from "./progress-photos.mjs";
 import { QUESTIONARI, testoRisposta, daNotare } from "./questionari.mjs";
+import { preparaScheda, prossimoLunedi, elencoNumeri } from "./import-scheda.mjs";
 import { nomeFile, questionarioMd, storicoSchedaMd, pacchettoCambioSchedaMd } from "./export-md.mjs";
 import { AUTOMAZIONI_PREDEFINITE, NOMI_AUTOMAZIONI, SEGNAPOSTI, SEZIONI_APP, anteprimaTesto, normalizzaApp, normalizzaAutomazioni } from "./automazioni.mjs";
 
@@ -909,7 +910,8 @@ function programHistory(c){
       <div class="ptc ptact"><button type="button" class="btn btn-ghost btn-danger-ghost" data-del="${i}">Elimina</button></div></div>`;};
   drawClient(c,"Programmazione",`<h2 class="ptgroup">In corso</h2><div class="ptable">${inCorso.length?head+inCorso.map(line).join(""):row("Nessuna programmazione in corso")}</div>
     <h2 class="ptgroup">Concluse</h2><div class="ptable">${concluse.length?head+concluse.map(line).join(""):row("Nessuna programmazione conclusa")}</div>
-    ${ownDrafts.length?`<h2>Bozze del cliente</h2>${ownDrafts.map((d,i)=>row(d.program.nome||d.program.name||"Bozza",displayDate(d.updated_at),button("mockDraft"+i,"Apri bozza")+button("mockArchiveDraft"+i,"Archivia"))).join("")}`:""}`,button("mockProgramList","Apri Workout",true));
+    ${ownDrafts.length?`<h2>Bozze del cliente</h2>${ownDrafts.map((d,i)=>row(d.program.nome||d.program.name||"Bozza",displayDate(d.updated_at),button("mockDraft"+i,"Apri bozza")+button("mockArchiveDraft"+i,"Archivia"))).join("")}`:""}`,button("mockImportXls","Importa Excel")+button("mockProgramList","Apri Workout",true));
+  $("mockImportXls").onclick=importaSchedeExcel;
   $("mockProgramList").onclick=()=>ui.go("workout");
   ui.main.querySelectorAll("[data-open]").forEach(el=>{
     const open=()=>programDetail(c,all[+el.dataset.open]);
@@ -1395,7 +1397,118 @@ function openNotification(destination,clientId){
     $("homeCalendar")?.scrollIntoView({block:"nearest"});
   }
 }
-window.CoachDB={birthDate,bodyWeightPanel,saveWorkspace,syncWorkspace,deleteProgram,deleteMealPlan,saveProgram,assignProgram,publishNutrition,confirmNutritionDayDeletion,createClient,openClient,programHistory,clientSection,weightHistoryOverview,addMeasure,metricActions,createExercise,saveExercise,exerciseAttachments,settings,sendPriority,storeSignal,recipes,renderInbox,editCalendarReminder,deleteCalendarReminder};
+
+// ====== IMPORT DELLE SCHEDE EXCEL DAL PANNELLO (anche da telefono) ======
+// Stessa logica dell'app per PC (import-scheda.mjs = lpt_schede.py): il nome del file è il nome della scheda e
+// indica il cliente; la scheda va pubblicata al cliente e salvata in Workout. Senza cliente: solo in Workout.
+const fmtData=iso=>iso?new Intl.DateTimeFormat("it-IT",{day:"numeric",month:"short",year:"numeric"}).format(new Date(iso+"T12:00:00")):"—";
+function libreriaPerImport(){
+  // come l'app per PC: catalogo + esercizi modificati; i video R2 aggiunti solo per nome non contano
+  return ui.libreria.map(ex=>({nome:ex.nome,muscolo:ex.muscolo||"",video:ex.clip?"":(ex.video||""),videoStoragePath:ex.videoStoragePath||""}));
+}
+async function leggiExcel(file){
+  const wb=XLSX.read(new Uint8Array(await file.arrayBuffer()),{type:"array"});
+  const nomi=wb.SheetNames, attivo=wb.Workbook?.Views?.[0]?.activeTab??0;
+  const righeDi=nome=>XLSX.utils.sheet_to_json(wb.Sheets[nome],{header:1,raw:true,defval:null,blankrows:true});
+  // come openpyxl: prima il foglio attivo, poi gli altri se quello è vuoto
+  return [nomi[attivo]||nomi[0],...nomi.filter((_,i)=>i!==attivo)].map(righeDi);
+}
+function schedaImportHTML(r,i){
+  const p=r.programma, chi=r.cliente?`${r.cliente.first_name} ${r.cliente.last_name}`:"";
+  const stato={pronto:["ok",`Pronta per ${chi}`],gia_pubblicata:["gia",`Già attiva per ${chi} con la stessa data`],libreria:["lib","Solo in Workout"],
+    da_correggere:["err","Da correggere"],errore:["err","Errore"],pubblicata:["ok",`✓ Pubblicata per ${chi}`],salvata:["ok","✓ Salvata in Workout"],fallita:["err","Non pubblicata"]}[r.stato]||["",r.stato];
+  const scarico=p?p.settimane.filter(w=>w.fase==="Scarico").map(w=>w.n):[];
+  const righe=[];
+  if(p)righe.push(`${r.numSettimane} ${r.numSettimane===1?"settimana":"settimane"} · ${fmtData(p.dal)} → ${fmtData(p.al)}${scarico.length?` · scarico: sett. ${elencoNumeri(scarico)}`:""}`);
+  if(r.varianti?.length)righe.push(`Settimane scritte a parte: ${elencoNumeri(r.varianti)} — le altre sono copie della 1`);
+  if(r.attuale&&r.stato==="pronto")righe.push(`Sostituirà la scheda attiva «${escape(r.attuale.nome||"")}» (${fmtData(r.attuale.dal)} → ${fmtData(r.attuale.al)})`);
+  if(r.nota)righe.push(escape(r.nota));
+  const avvisi=[...(r.settimaneVuote?["colonna Numero_Settimane vuota: 1 settimana"]:[]),...(r.avvisi||[])];
+  const giorni=p?p.settimane[0].giorni:[];
+  return `<div class="impx-card" data-st="${stato[0]}">
+    <div class="impx-h"><strong>${escape(r.nome)}</strong><span class="impx-st">${escape(stato[1])}</span></div>
+    ${r.errore?`<p class="impx-err">${escape(r.errore)}</p>`:""}
+    ${righe.map(t=>`<p class="impx-r">${t}</p>`).join("")}
+    ${avvisi.length?`<ul class="impx-avv">${avvisi.map(a=>`<li>⚠ ${escape(a)}</li>`).join("")}</ul>`:""}
+    ${r.fuori?.length?`<details class="impx-fuori"><summary>${r.fuori.length} ${r.fuori.length===1?"esercizio non collegato":"esercizi non collegati"} alla libreria (niente video né muscolo)</summary><p>${r.fuori.map(escape).join(" · ")}</p></details>`:""}
+    ${giorni.length?`<details class="impx-giorni"><summary>Settimana 1: ${giorni.length} ${giorni.length===1?"giorno":"giorni"}</summary>${giorni.map(g=>`<div class="impx-g"><b>${escape(g.dn)} · ${escape(g.titolo)}</b> <small>~${g.min} min</small><ol>${g.esercizi.map(e=>`<li><span>${escape(e.badge)}</span> ${escape(e.nome)} <small>${e.serie}×${escape(e.unita==="sec"?e.reps+"s":e.reps)}${e.unilaterale?" · per lato":""}</small></li>`).join("")}</ol></div>`).join("")}</details>`:""}
+  </div>`;
+}
+async function importaSchedeExcel(){
+  if(typeof XLSX==="undefined")return ui.toast("Lettore Excel non caricato: controlla la connessione e riapri il pannello.");
+  let file=[], risultati=[], fatto=false;
+  ui.openModal(`<div class="modal-h"><h3>Importa schede Excel</h3><button type="button" class="modal-x" id="mX">${ui.I.x}</button></div>
+    <div class="modal-b">
+      <p class="impx-hint">Come l'app sul PC: il nome del file è il nome della scheda e indica il cliente («Nome Cognome - 9° livello.xlsx»). Se il cliente non c'è, la scheda va solo in Workout.</p>
+      <label class="impx-file"><input type="file" id="impxFile" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" multiple>${ui.I.upload}<span id="impxFileTxt">Scegli i file Excel</span></label>
+      <div class="impx-opz"><label class="fld"><span>Settimana 1 dal</span><input class="inp" type="date" id="impxDal" value="${prossimoLunedi()}" required></label>
+      <label class="impx-forza"><input type="checkbox" id="impxForza"> Ripubblica anche se è già la scheda attiva</label></div>
+      <div id="impxOut"></div><p id="mockModalError" role="status"></p>
+    </div>
+    <div class="modal-f">${button("impxAnnulla","Annulla")}${button("impxGo","Pubblica",true)}</div>`);
+  const go=$("impxGo"); go.disabled=true;
+  $("mX").onclick=$("impxAnnulla").onclick=ui.closeModal;
+  const pubblicabili=()=>risultati.filter(r=>r.stato==="pronto"||r.stato==="libreria"||(r.stato==="gia_pubblicata"&&$("impxForza").checked));
+  const disegna=()=>{
+    $("impxOut").innerHTML=risultati.map(schedaImportHTML).join("");
+    const n=pubblicabili().length;
+    if(!fatto){ go.disabled=!n; go.textContent=n>1?`Pubblica ${n} schede`:"Pubblica"; }
+  };
+  const analizza=async()=>{
+    if(!file.length)return;
+    $("mockModalError").textContent=""; go.disabled=true; $("impxOut").innerHTML=`<p class="impx-r">Leggo ${file.length===1?"il file":`${file.length} file`}…</p>`;
+    const inizio=$("impxDal").value||prossimoLunedi(), libreria=libreriaPerImport();
+    risultati=[];
+    for(const f of file){
+      let r;
+      try{
+        const fogli=await leggiExcel(f);
+        r=fogli.map(righe=>preparaScheda({nomeFile:f.name,righe,clienti:ui.clienti,libreria,inizio})).find(x=>x.errore!=="nessun giorno/esercizio trovato nel file")
+          ||preparaScheda({nomeFile:f.name,righe:[],clienti:ui.clienti,libreria,inizio});
+      }catch(error){ r={file:f.name,nome:f.name,stato:"errore",errore:"Excel illeggibile: "+(error?.message||error)}; }
+      if(r.stato==="pronto"){
+        try{
+          const att=checked(await supabase.from("programs").select("version_id,program").eq("athlete_id",r.cliente.id).maybeSingle());
+          r.attuale=att?{nome:att.program?.nome,dal:att.program?.dal,al:att.program?.al}:null;
+          if(r.attuale&&r.attuale.nome===r.nome&&r.attuale.dal===inizio)r.stato="gia_pubblicata";
+        }catch(error){ r.stato="errore"; r.errore="Non riesco a leggere la scheda attiva del cliente: "+friendlyAuthError(error); }
+      }
+      risultati.push(r);
+    }
+    disegna();
+  };
+  $("impxFile").onchange=e=>{ file=[...e.target.files]; $("impxFileTxt").textContent=file.length?file.map(f=>f.name).join(", "):"Scegli i file Excel"; fatto=false; analizza(); };
+  $("impxDal").onchange=()=>{ fatto=false; analizza(); };
+  $("impxForza").onchange=disegna;
+  go.onclick=async()=>{
+    if(fatto)return ui.closeModal();
+    go.disabled=true; go.textContent="Pubblico…";
+    const daFare=pubblicabili(); let ok=0;
+    for(const r of daFare){
+      try{
+        if(r.stato==="pronto"||r.stato==="gia_pubblicata"){
+          const bozza=await adminCall("saveProgramDraft",{clientUid:r.cliente.id,draftId:null,expectedRevision:0,program:r.programma});
+          const esito=await adminCall("publishProgram",{clientUid:r.cliente.id,draftId:bozza.draftId,expectedRevision:bozza.revision});
+          const attiva=checked(await supabase.from("programs").select("*").eq("athlete_id",r.cliente.id).single());
+          if(attiva.version_id!==esito.versionId)throw new Error("pubblicata, ma la versione attiva nel database è diversa: controlla la programmazione del cliente");
+          published.set(r.cliente.id,attiva); r.stato="pubblicata";
+        } else r.stato="salvata";
+        // in Workout (libreria del pannello), aggiornata per nome come fa l'app del PC
+        const i=ui.programmi.findIndex(p=>p.nome===r.nome), vecchia=i>=0?ui.programmi[i]:null;
+        const voce=fromStoredProgram({id:vecchia?.id||crypto.randomUUID(),nome:r.nome,formato:"app",program:r.programma,
+          clienti:Math.max(vecchia?.clienti||0,r.stato==="pubblicata"?1:0),aggiornato:Date.now()});
+        if(i>=0)ui.programmi[i]=voce; else ui.programmi.unshift(voce);
+        ok++;
+      }catch(error){ r.stato="fallita"; r.errore=friendlyAuthError(error); }
+    }
+    if(ok&&!await saveWorkspace())$("mockModalError").textContent="Schede pubblicate, ma Workout non è stato salvato: riprova da Workout.";
+    fatto=true; disegna(); go.disabled=false; go.textContent="Chiudi";
+    refreshSignals();
+    ui.toast(ok?`${ok} ${ok===1?"scheda importata":"schede importate"}`:"Nessuna scheda importata");
+  };
+}
+
+window.CoachDB={importaSchedeExcel,birthDate,bodyWeightPanel,saveWorkspace,syncWorkspace,deleteProgram,deleteMealPlan,saveProgram,assignProgram,publishNutrition,confirmNutritionDayDeletion,createClient,openClient,programHistory,clientSection,weightHistoryOverview,addMeasure,metricActions,createExercise,saveExercise,exerciseAttachments,settings,sendPriority,storeSignal,recipes,renderInbox,editCalendarReminder,deleteCalendarReminder};
 $("coachLogout").onclick=signOutCoach;
 $("coachSwitch").onclick=openCoachAccounts;
 void start();
