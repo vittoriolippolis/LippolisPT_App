@@ -31,3 +31,12 @@ test("cache: file del sito ricontrollati (304) invece di riscaricati, librerie t
   assert.equal(h.at(-1).source, "/vendor/**");
   assert.match(h.at(-1).headers[0].value, /max-age=2592000/);
 });
+
+test("salvataggi con tempo massimo e pulsante che mostra «Attendere…» (Elimina in Workout dal telefono)", () => {
+  assert.match(coach, /function conLimite\(builder,ms=window\.__limiteMs\|\|25000\)\{/);
+  assert.equal((coach.match(/conLimite\(supabase\.rpc\("save_coach_workspace"/g) || []).length, 2);
+  assert.match(coach, /checked\(await conLimite\(supabase\.from\("coach_workspaces"\)/);
+  assert.match(coach, /await entroTempo\(adminCall\("archiveProgramDraft"/);
+  assert.match(coach, /submit\.textContent="Attendere…";/);
+  assert.match(coach, /finally\{submit\.disabled=false; submit\.textContent=testo;\}/);
+});

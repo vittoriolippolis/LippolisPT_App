@@ -72,14 +72,15 @@ function showModal(title, fields, label, onSave) {
   ui.openModal(`<div class="modal-h"><h3>${escape(title)}</h3><button type="button" class="modal-x" id="mX">${ui.I.x}</button></div><div class="modal-b">${safeHTML(fields)}<p id="mockModalError" role="status"></p></div><div class="modal-f">${button("mockModalCancel","Annulla")}${button("mockModalSave",label,true)}</div>`);
   $("mX").onclick=$("mockModalCancel").onclick=ui.closeModal;
   $("mockModalSave").onclick=async (event)=>{
-    const submit=event.currentTarget; submit.disabled=true;
+    const submit=event.currentTarget, testo=submit.textContent; submit.disabled=true; submit.textContent="Attendere…";
+    if($("mockModalError"))$("mockModalError").textContent="";
     try {
       const missing=[...$("modalOv").querySelectorAll("input[required]")].find(input=>!input.reportValidity());
       if(missing)return;
       await onSave();
       if(submit.isConnected)ui.closeModal();
     } catch(error){ if($("mockModalError"))$("mockModalError").textContent=friendlyAuthError(error); else fail(error); }
-    finally{submit.disabled=false;}
+    finally{submit.disabled=false; submit.textContent=testo;}
   };
 }
 
@@ -87,17 +88,29 @@ function workspacePayload() {
   return {...workspace, programs:ui.programmi.map(p=>({...p,id:p.id ||= crypto.randomUUID()})),
     mealPlans:ui.pianiAlimentari.map(p=>({...p,id:p.id ||= crypto.randomUUID()}))};
 }
+// Richiesta al database con un tempo massimo: sul telefono una richiesta rimasta appesa bloccava tutti i
+// salvataggi successivi (es. Elimina in Workout che «non faceva niente»). Scaduto il tempo si può riprovare.
+const LENTO="Il database non risponde: controlla la connessione e riprova.";
+function conLimite(builder,ms=window.__limiteMs||25000){
+  const ctrl=new AbortController(), timer=setTimeout(()=>ctrl.abort(),ms);
+  return Promise.resolve(builder.abortSignal(ctrl.signal)).then(
+    r=>{ clearTimeout(timer); return ctrl.signal.aborted&&r?.error?{data:null,error:{message:LENTO,code:"TIMEOUT"}}:r; },
+    e=>{ clearTimeout(timer); throw ctrl.signal.aborted?new Error(LENTO):e; });
+}
+function entroTempo(promessa,ms=window.__limiteMs||25000){
+  let timer; return Promise.race([promessa,new Promise((_,ko)=>{timer=setTimeout(()=>ko(new Error(LENTO)),ms);})]).finally(()=>clearTimeout(timer));
+}
 function saveWorkspace(explicit=false) {
   if(!workspaceLoaded)return Promise.resolve(false);
   const task=saveQueue.catch(()=>{}).then(async ()=>{
     const payload=workspacePayload(), signature=JSON.stringify(payload);
     if(signature!==workspaceSignature){
       setSaveStatus("Salvataggio…");
-      let result=await supabase.rpc("save_coach_workspace",{p_expected:workspaceRevision,p_content:payload});
+      let result=await conLimite(supabase.rpc("save_coach_workspace",{p_expected:workspaceRevision,p_content:payload}));
       if(result.error?.code==="PT409"){
         await syncWorkspace();
         const merged=workspacePayload();
-        result=await supabase.rpc("save_coach_workspace",{p_expected:workspaceRevision,p_content:merged});
+        result=await conLimite(supabase.rpc("save_coach_workspace",{p_expected:workspaceRevision,p_content:merged}));
         workspaceRevision=checked(result);workspaceSignature=JSON.stringify(merged);
       } else { workspaceRevision=checked(result); workspaceSignature=signature; }
       setSaveStatus("Salvato su Supabase");
@@ -225,7 +238,7 @@ function mergeLibrary(list,remote,convert){
 // Rilegge il workspace dal database e aggiunge quello che è arrivato da fuori (es. import dal PC).
 async function syncWorkspace(){
   if(!workspaceLoaded)return false;
-  const saved=checked(await supabase.from("coach_workspaces").select("content,revision").eq("coach_id",uid).maybeSingle());
+  const saved=checked(await conLimite(supabase.from("coach_workspaces").select("content,revision").eq("coach_id",uid).maybeSingle()));
   if(!saved||saved.revision===workspaceRevision)return false;
   const before=workspaceSignature===JSON.stringify(workspacePayload());
   const a=mergeLibrary(ui.programmi,saved.content?.programs,fromStoredProgram);
@@ -241,7 +254,7 @@ function deleteProgram(p){
   return new Promise(resolve=>{
     showModal("Elimina programmazione",`<p>Eliminare «${escape(p.nome)}» dalla libreria Workout?</p><p>Le schede già pubblicate ai clienti non cambiano.</p>`,"Elimina",async ()=>{
       if(p._remote){
-        try{ await adminCall("archiveProgramDraft",{draftId:p._remote.id}); }
+        try{ await entroTempo(adminCall("archiveProgramDraft",{draftId:p._remote.id})); }
         catch(error){ if(!/non trovata|non archiviabile/i.test(String(error?.message||"")))throw error; }
       }
       deletedLibraryIds.add(p.id);
