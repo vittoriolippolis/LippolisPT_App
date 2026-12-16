@@ -1,4 +1,5 @@
 import { adminCall, supabase, profileFromRow } from "./supabase.mjs";
+import { compatta, espandi } from "./libreria-compatta.mjs";
 import { getAuthorizedSession, friendlyAuthError, logout } from "./auth.mjs";
 import { openAccountMenu, otherSavedAccounts, rememberAccount } from "./account-switch.mjs";
 import { athleteSessions, athleteWeightHistory, clientProgramList, mockupToProgram, programToMockup, nutritionSummary } from "./coach-mockup-model.mjs";
@@ -84,8 +85,16 @@ function showModal(title, fields, label, onSave) {
   };
 }
 
+// Le programmazioni si salvano compatte; se una non è cambiata si riusa la versione già pronta.
+const compatte=new WeakMap();
+function programmaDaSalvare(p){
+  p.id ||= crypto.randomUUID();
+  const testo=JSON.stringify(p), gia=compatte.get(p);
+  if(gia?.testo===testo)return gia.voce;
+  const voce=compatta(JSON.parse(testo)); compatte.set(p,{testo,voce}); return voce;
+}
 function workspacePayload() {
-  return {...workspace, programs:ui.programmi.map(p=>({...p,id:p.id ||= crypto.randomUUID()})),
+  return {...workspace, programs:ui.programmi.map(programmaDaSalvare),
     mealPlans:ui.pianiAlimentari.map(p=>({...p,id:p.id ||= crypto.randomUUID()}))};
 }
 // Richiesta al database con un tempo massimo: sul telefono una richiesta rimasta appesa bloccava tutti i
@@ -100,6 +109,7 @@ function conLimite(builder,ms=window.__limiteMs||25000){
 function entroTempo(promessa,ms=window.__limiteMs||25000){
   let timer; return Promise.race([promessa,new Promise((_,ko)=>{timer=setTimeout(()=>ko(new Error(LENTO)),ms);})]).finally(()=>clearTimeout(timer));
 }
+let erroreSalvataggio="";
 function saveWorkspace(explicit=false) {
   if(!workspaceLoaded)return Promise.resolve(false);
   const task=saveQueue.catch(()=>{}).then(async ()=>{
@@ -119,7 +129,9 @@ function saveWorkspace(explicit=false) {
     return true;
   });
   saveQueue=task;
-  return task.catch(error=>{setSaveStatus("Salvataggio non riuscito");fail(error);return false;});
+  return task.then(v=>{erroreSalvataggio="";return v;},error=>{
+    erroreSalvataggio=error?.code==="23514"?"la libreria ha superato lo spazio disponibile nel database":friendlyAuthError(error).replace(/\.$/,"");
+    setSaveStatus("Salvataggio non riuscito");fail(error);return false;});
 }
 function setSaveStatus(message){const status=$("asTxt");if(status)status.textContent=message;}
 
@@ -221,6 +233,7 @@ async function loadDirectory(prefetch) {
 const deletedLibraryIds=new Set();
 function countExercises(p){return (p.weeks||[]).reduce((n,w)=>n+(w.giorni||[]).reduce((a,g)=>a+(g.esercizi||[]).length,0),0);}
 function fromStoredProgram(p){
+  if(p?.formato==="compatto")return espandi(p);
   if(p?.formato!=="app"||!p.program)return p;
   const m=programToMockup(p.program,p.id);
   return {...m,clienti:p.clienti||0,aggiornato:p.aggiornato||0,importato:true,settimane:m.weeks.length,esercizi:countExercises(m)};
@@ -1491,11 +1504,22 @@ async function importaSchedeExcel(){
     <div class="modal-f">${button("impxAnnulla","Annulla")}${button("impxGo","Pubblica",true)}</div>`);
   const go=$("impxGo"); go.disabled=true;
   $("mX").onclick=$("impxAnnulla").onclick=ui.closeModal;
-  const pubblicabili=()=>risultati.filter(r=>r.stato==="pronto"||r.stato==="libreria"||(r.stato==="gia_pubblicata"&&$("impxForza").checked));
+  const inWorkout=r=>ui.programmi.some(p=>p.nome===r.nome);
+  let daSalvare=false;
+  // date, file e opzioni fermi mentre pubblica: cambiarli a metà mostrava una data diversa da quella pubblicata
+  const blocca=si=>{ for(const id of ["impxFile","impxDal","impxForza"])if($(id))$(id).disabled=si; };
+  const salvaInWorkout=async()=>{
+    go.disabled=true; go.textContent="Salvo in Workout…";
+    daSalvare=!await saveWorkspace();
+    if(!$("impxGo"))return;
+    $("mockModalError").textContent=daSalvare?`Non salvata in Workout: ${erroreSalvataggio}. Tocca «Riprova a salvare».`:"";
+    go.disabled=false; go.textContent=daSalvare?"Riprova a salvare":"Chiudi";
+  };
+  const pubblicabili=()=>risultati.filter(r=>r.stato==="pronto"||r.stato==="libreria"||(r.stato==="gia_pubblicata"&&($("impxForza").checked||!inWorkout(r))));
   const disegna=()=>{
     $("impxOut").innerHTML=risultati.map(schedaImportHTML).join("");
     const n=pubblicabili().length;
-    if(!fatto){ go.disabled=!n; go.textContent=n>1?`Pubblica ${n} schede`:"Pubblica"; }
+    if(!fatto){ go.disabled=!n; go.textContent=n&&pubblicabili().every(r=>r.stato!=="pronto"&&!(r.stato==="gia_pubblicata"&&$("impxForza").checked))?"Salva in Workout":n>1?`Pubblica ${n} schede`:"Pubblica"; }
   };
   const analizza=async()=>{
     if(!file.length)return;
@@ -1525,12 +1549,15 @@ async function importaSchedeExcel(){
   $("impxDal").onchange=()=>{ fatto=false; analizza(); };
   $("impxForza").onchange=disegna;
   go.onclick=async()=>{
+    if(fatto&&daSalvare)return salvaInWorkout();
     if(fatto)return ui.closeModal();
-    go.disabled=true; go.textContent="Pubblico…";
+    go.disabled=true; go.textContent="Pubblico…"; blocca(true); $("mockModalError").textContent="";
+    const forza=$("impxForza").checked;
     const daFare=pubblicabili(); let ok=0;
     for(const r of daFare){
       try{
-        if(r.stato==="pronto"||r.stato==="gia_pubblicata"){
+        const giaAttiva=r.stato==="gia_pubblicata";
+        if(r.stato==="pronto"||(giaAttiva&&forza)){
           const bozza=await adminCall("saveProgramDraft",{clientUid:r.cliente.id,draftId:null,expectedRevision:0,program:r.programma});
           const esito=await adminCall("publishProgram",{clientUid:r.cliente.id,draftId:bozza.draftId,expectedRevision:bozza.revision});
           const attiva=checked(await supabase.from("programs").select("*").eq("athlete_id",r.cliente.id).single());
@@ -1540,15 +1567,16 @@ async function importaSchedeExcel(){
         // in Workout (libreria del pannello), aggiornata per nome come fa l'app del PC
         const i=ui.programmi.findIndex(p=>p.nome===r.nome), vecchia=i>=0?ui.programmi[i]:null;
         const voce=fromStoredProgram({id:vecchia?.id||crypto.randomUUID(),nome:r.nome,formato:"app",program:r.programma,
-          clienti:Math.max(vecchia?.clienti||0,r.stato==="pubblicata"?1:0),aggiornato:Date.now()});
+          clienti:Math.max(vecchia?.clienti||0,r.stato==="pubblicata"||giaAttiva?1:0),aggiornato:Date.now()});
         if(i>=0)ui.programmi[i]=voce; else ui.programmi.unshift(voce);
         ok++;
       }catch(error){ r.stato="fallita"; r.errore=friendlyAuthError(error); }
     }
-    if(ok&&!await saveWorkspace())$("mockModalError").textContent="Schede pubblicate, ma Workout non è stato salvato: riprova da Workout.";
-    fatto=true; disegna(); go.disabled=false; go.textContent="Chiudi";
+    fatto=true; if($("impxOut"))disegna();
+    if(ok)await salvaInWorkout(); else { go.disabled=false; go.textContent="Chiudi"; }
+    blocca(false); if(ui.view==="workout")ui.render();
     refreshSignals();
-    ui.toast(ok?`${ok} ${ok===1?"scheda importata":"schede importate"}`:"Nessuna scheda importata");
+    if(!daSalvare)ui.toast(ok?`${ok} ${ok===1?"scheda importata":"schede importate"}`:"Nessuna scheda importata");
   };
 }
 
