@@ -218,7 +218,10 @@ test("41,25 kg è un decimale, 30,20 resta un drop; le serie già salvate male s
   assert.deepEqual([...vm.runInContext('partiKg("41,25")', m)], [41.25]);
   assert.deepEqual([...vm.runInContext('partiKg("102,50")', m)], [102.5]);
   assert.deepEqual([...vm.runInContext('partiKg("30,20")', m)], [30, 20]);
-  m.sessioni[0].esercizi[0].sets.forEach(x => { x.kgTesto = "41 / 25"; }); vm.runInContext("ricalcolaUltimi()", m);
+  assert.deepEqual([...vm.runInContext('partiKg("40,25", true)', m)], [40, 25]);
+  assert.deepEqual([...vm.runInContext('partiKg("41,25", true)', m)], [41.25]);
+  m.sessioni[0].esercizi[0].sets.forEach(x => { x.kgTesto = "41 / 25"; });
+  m.sessioni.splice(0, 1, ...require(path.join(www, "allinea-scheda.js")).sanaSedute(m.sessioni).sessioni); vm.runInContext("ricalcolaUltimi()", m);
   assert.deepEqual(kg(m.suggSets(ex)), [41.25, 41.25, 41.25]);
 });
 

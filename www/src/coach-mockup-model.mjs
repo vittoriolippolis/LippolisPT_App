@@ -1,6 +1,7 @@
 import { convertLegacyProgram, validateV2Program } from "./workout-metrics.mjs";
 import { parseExerciseVideo } from "./exercise-video.mjs";
 import { normalizzaTecnica, gruppiReps } from "./tecniche.mjs";
+import "../allinea-scheda.js";
 import { repsApp } from "./import-scheda.mjs";
 // Nomi equivalenti degli esercizi (stesso file dell'app cliente): lo storico li unisce.
 import "../nomi-esercizi.js";
@@ -188,7 +189,7 @@ export function athleteWeightHistory(snapshot = {}) {
       const unit = exercise.unita === "sec" ? "sec" : "reps";
       const perSide = exercise.perLato === true;
       const sides = new Map();
-      const sets = list(exercise.sets).flatMap((set, index) => {
+      const sets = list(exercise.sets).map(globalThis.allineaScheda.carichiSanati).flatMap((set, index) => {
         const kg = number(set?.kg), reps = number(set?.reps), rir = number(set?.rir);
         if (kg === null && reps === null && rir === null) return [];
         const slot = Number.isInteger(set.slot) && set.slot >= 0 ? set.slot : null;
@@ -268,9 +269,9 @@ export function athleteSessions(snapshot = {}) {
   return list(snapshot.sessioni).filter(s => s && Number.isFinite(Number(s.ts))).map(s => ({
     id: clean(s.id), ts: Number(s.ts), title: clean(s.titolo) || "Seduta", program: clean(s.prog), week: num(s.settimana), note: clean(s.nota),
     exercises: list(s.esercizi).map(e => ({
-      name: clean(e?.nome), unit: e?.unita === "sec" ? "sec" : "reps", note: clean(e?.note),
+      name: clean(e?.nome), unit: e?.unita === "sec" ? "sec" : "reps", note: clean(e?.note), segnalato: clean(e?.segnalato),
       sets: (() => { const sides = new Map();
-        return list(e?.sets).map((set, i) => { const side = clean(e.lati?.[i]); const n = (sides.get(side) || 0) + 1; sides.set(side, n);
+        return list(e?.sets).map(globalThis.allineaScheda.carichiSanati).map((set, i) => { const side = clean(e.lati?.[i]); const n = (sides.get(side) || 0) + 1; sides.set(side, n);
           const row = { series: side ? `${n} ${side}` : String(i + 1), kg: num(set?.kg), reps: num(set?.reps), rir: num(set?.rir) };
           if (clean(set?.kgTesto)) row.kgText = clean(set.kgTesto);
           if (clean(set?.repsTesto)) row.repsText = clean(set.repsTesto);

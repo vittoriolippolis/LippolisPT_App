@@ -2531,6 +2531,7 @@ window.caricaXLSX=(()=>{let attesa=null;return ()=>window.XLSX?Promise.resolve(w
       '<button class="btn btn-ghost" id="volBtn">'+I.chart+' Volume</button>'+
       '<button class="btn btn-ghost" id="impBtn">'+I.upload+' Importa</button>';
     const wtabs=p.weeks.map((w,i)=>'<button class="wtab '+(i===progWeek?'on':'')+'" data-wk="'+i+'">'+escapeHTML(w.nome)+'</button>').join('');
+    if(progWeek>=p.weeks.length) progWeek=Math.max(0,p.weeks.length-1);
     const wk=p.weeks[progWeek];
     const removeWeekDisabled=p.weeks.length===1 ? ' disabled title="Il programma deve avere almeno una settimana"' : '';
     const meta=[p.livello,p.tipologia].filter(Boolean).join(' · ');
@@ -2918,6 +2919,6 @@ window.caricaXLSX=(()=>{let attesa=null;return ()=>window.XLSX?Promise.resolve(w
   window.CoachMock = { I, main, COACH, clienti, programmi, libreria, pianiAlimentari, metriche, scadenze, prioritaOggi, go, render, toast, openModal, closeModal, pageHead, cliStrip, initials, fmt, renderCliMetriche, buildChart, renderProgramma, renderPiano, renderEsercizio, fillPriorita, renderHomeCalendar, calendarEvents, calendarKinds, openNotificationSettings, scheduleSave, openEsercizio, get view(){return view}, get currentClient(){return currentClient}, get currentProg(){return currentProg}, get currentPiano(){return currentPiano}, setClient(c,s=null){currentClient=c;clientSection=s;go('cliente')}, backClient(){clientSection=null;render()}, openProgramma, openPiano, setPliche(v,sex,age){plicheVals=v;plicheSex=sex;plicheAge=age}, getPliche(){return {v:plicheVals,sex:plicheSex,age:plicheAge}} };
 </script>
 <script src="supabase-config.js"></script>
-<script type="module" src="src/coach-mockup.mjs?v=20261221-tecniche"></script>
+<script type="module" src="src/coach-mockup.mjs?v=20261221-bug"></script>
 </body>
 </html>

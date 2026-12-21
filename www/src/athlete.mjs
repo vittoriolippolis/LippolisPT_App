@@ -28,7 +28,7 @@ function badgeText(text, isError = false) {
   if (!badge) return; badge.textContent = text; badge.style.background = isError ? "#b83d35" : ""; badge.classList.add("show");
   clearTimeout(badgeText.timer); badgeText.timer = setTimeout(() => badge.classList.remove("show"), isError ? 4500 : 1400);
 }
-function localData() { try { return JSON.parse(localStorage.getItem(api.storageKey) || "null") || api.snapshot(); } catch { return api.snapshot(); } }
+function localData() { const inMemoria = api.nonScritto?.(); if (inMemoria) return inMemoria; try { return JSON.parse(localStorage.getItem(api.storageKey) || "null") || api.snapshot(); } catch { return api.snapshot(); } }
 function saveLocal(data) { localStorage.setItem(api.storageKey, JSON.stringify({ ...data, salvato: Number(data.salvato || Date.now()) })); }
 function sanitizeSnapshot(value) { const clean = structuredClone(value || {}); delete clean.PROGRAMMA; delete clean.versioneSchedaLocale; delete clean.thread; delete clean.diario; delete clean.differite; delete clean.app; delete clean.esportato; clean.v = 1; return clean; }
 function stableValue(value) { if (Array.isArray(value)) return value.map(stableValue); if (value && typeof value === "object") return Object.fromEntries(Object.keys(value).sort().map((key) => [key, stableValue(value[key])])); return value; }
@@ -273,10 +273,17 @@ async function bootstrap(session) {
 
   window.lippolisCloudSync = {
     queue(snapshot) { pendingSnapshot = mergeQueuedSnapshot(pendingSnapshot, sanitizeSnapshot(snapshot)); if (cloudReady) scheduleFlush(user.uid); },
-    async sendMessage(message, channel) {
-      const text = String(message?.testo || "").trim(); if (!text) return;
-      try { const { error } = await supabase.from("messages").insert({ athlete_id: user.uid, sender_id: user.uid, target_id: user.uid, channel, type: String(message.tipo || "message").slice(0, 40), text: text.slice(0, 4000), metadata: message.meta || null }); if (error) throw error; return true; }
-      catch (error) { badgeText(friendlyAuthError(error), true); return false; }
+    // ripetuto: l'invio era già partito una volta; se era arrivato (risposta persa) non si manda un doppione.
+    async sendMessage(message, channel, { ripetuto = false } = {}) {
+      const text = String(message?.testo || "").trim(); if (!text) return true;
+      try {
+        if (ripetuto && message.id) {
+          const { data, error: readError } = await supabase.from("messages").select("id").eq("athlete_id", user.uid).eq("metadata->>clientId", String(message.id)).limit(1);
+          if (readError) throw readError;
+          if (data?.length) return true;
+        }
+        const { error } = await supabase.from("messages").insert({ athlete_id: user.uid, sender_id: user.uid, target_id: user.uid, channel, type: String(message.tipo || "message").slice(0, 40), text: text.slice(0, 4000), metadata: { ...(message.meta || {}), ...(message.id ? { clientId: String(message.id) } : {}) } }); if (error) throw error; if (message.id) void loadMessages(user.uid).catch(() => {}); return true; }
+      catch (error) { if (!ripetuto) badgeText(friendlyAuthError(error), true); return false; }
     }
   };
   const openNotification = destination => {
@@ -366,6 +373,7 @@ async function bootstrap(session) {
     void loadMessages(user.uid).catch(error=>badgeText(friendlyAuthError(error),true));
   }).subscribe(status=>{if(status==="SUBSCRIBED")void loadMessages(user.uid).catch(error=>badgeText(friendlyAuthError(error),true));});
   cloudReady = true;
+  void api.svuotaCoda?.();
   if (pendingSnapshot) void flush(user.uid);
   else if (!stateDoc) window.lippolisCloudSync.queue(api.snapshot());
   applyRemoteChanges(user.uid);
@@ -434,7 +442,8 @@ async function flush(uid) {
         if (needsReconciliation) recordRemoteState({ revision: knownRevision, snapshot: working });
         retryCount = 0;
         sessionStorage.setItem(`lippolis_cloud_boot_${uid}`, `${knownRevision}:${knownProgramVersion}`);
-        badgeText("Salvato e sincronizzato");
+        if (api.nonScritto?.()) badgeText("Memoria del telefono piena: salvato solo online. Libera spazio.", true);
+        else badgeText("Salvato e sincronizzato");
         failure = null;
         break;
       }

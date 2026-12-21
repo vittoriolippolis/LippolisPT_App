@@ -1191,6 +1191,7 @@ button,input,textarea,select,a,label,.card-top,.field,.sgrow,[role="button"]{tou
 
 <script src="video-esercizi.js?v=20261215-curl"></script>
 <script src="nomi-esercizi.js?v=20261210-nomi"></script>
+<script src="allinea-scheda.js?v=20261221"></script>
 <script src="note-carichi.js?v=20261221-note"></script>
 <script>
   // Logout di emergenza sincrono: funziona anche se il modulo Supabase o la rete restano bloccati.
@@ -1384,6 +1385,8 @@ button,input,textarea,select,a,label,.card-top,.field,.sgrow,[role="button"]{tou
   let ultimaSeduta = null;
   // Questionari inviati (dal server): serve per la valutazione di fine scheda.
   let questionariStato = { anamnesiRichiesta:false, inviati:[] };
+  // Valutazione già inviata per una versione precedente della stessa scheda: vale ancora.
+  function chiaviScheda(){ return [chiaveScheda(),...sessioni.filter(x=>x.programVersionId&&x.programVersionId===versioneSchedaLocale).flatMap(x=>x.versioni||[])]; }
   function chiaveScheda(){ return senzaScheda()?'':(versioneSchedaLocale||(PROGRAMMA.nome||'scheda')+'@'+(PROGRAMMA.settimane[0]?.dal||'')); }
   // La scheda è finita quando l'ultima settimana è passata o tutte le sue sedute sono concluse.
   function schedaFinita(){
@@ -1394,7 +1397,7 @@ button,input,textarea,select,a,label,.card-top,.field,.sgrow,[role="button"]{tou
     if(w.al && dayKey(Date.now())>w.al) return true;
     return (w.giorni||[]).every((_,i)=>giornoFatto(i,ult));
   }
-  function valutazioneDaFare(){ return schedaFinita()&&!!window.lippolisQuestionari&&!questionariStato.inviati.some(q=>q.kind==='valutazione'&&q.programKey===chiaveScheda()); }
+  function valutazioneDaFare(){ return schedaFinita()&&!!window.lippolisQuestionari&&!questionariStato.inviati.some(q=>q.kind==='valutazione'&&chiaviScheda().includes(q.programKey)); }
   function apriValutazione(){
     const tot=PROGRAMMA.settimane.reduce((n,w)=>n+(w.giorni||[]).length,0);
     const fatte=PROGRAMMA.settimane.reduce((n,w,wi)=>n+(w.giorni||[]).filter((_,i)=>giornoFatto(i,wi)).length,0);
@@ -1486,17 +1489,49 @@ button,input,textarea,select,a,label,.card-top,.field,.sgrow,[role="button"]{tou
   // Il canale verso il coach è riservato alle urgenze: notifica Vittorio e lo obbliga
   // a rispondere. Tutto il resto (check-in, feedback, dubbi) va nel diario o nella coda
   // differita: il coach li legge quando rivede la scheda, senza essere interrotto.
+  // Gli invii passano da una coda salvata sul telefono: se manca la rete ripartono da soli e non si perdono.
+  // inviaAlCoach restituisce true solo quando il server ha confermato.
+  let _codaMem=null, _codaGiro=null;
+  function codaKey(){ return 'lpt_invii_'+ACCOUNT_UID; }
+  function leggiCoda(){ if(_codaMem) return _codaMem; try{ const c=JSON.parse(localStorage.getItem(codaKey())||'[]'); return Array.isArray(c)?c:[]; }catch(e){ return []; } }
+  function scriviCoda(c){ try{ if(c.length) localStorage.setItem(codaKey(),JSON.stringify(c)); else localStorage.removeItem(codaKey()); _codaMem=null; }catch(e){ _codaMem=c; } }
+  function conEsito(m,promessa){ Object.defineProperty(m,'invio',{value:promessa,enumerable:false}); }   // non finisce nei dati salvati
+  async function inviaAlCoach(m,channel){
+    scriviCoda([...leggiCoda(),{m,channel,uid:ACCOUNT_UID}]);
+    await svuotaCoda();
+    const inviato=!leggiCoda().some(x=>x.m.id===m.id);
+    if(!inviato) m.inAttesa=true;
+    return inviato;
+  }
+  function svuotaCoda(){
+    if(_codaGiro) return _codaGiro.then(()=>leggiCoda().length?svuotaCoda.uno():undefined);
+    return svuotaCoda.uno();
+  }
+  svuotaCoda.uno=()=>_codaGiro||(_codaGiro=(async()=>{
+    await null;   // con la coda vuota finirebbe prima dell'assegnazione di _codaGiro e resterebbe bloccata
+    try{
+      for(const x of leggiCoda()){
+        const invia=window.lippolisCloudSync?.sendMessage; if(!invia||x.uid!==ACCOUNT_UID) break;
+        const ok=await Promise.race([invia(x.m,x.channel,{ripetuto:!!x.provato}),new Promise(r=>setTimeout(()=>r(false),20000))]);
+        if(ok===true) scriviCoda(leggiCoda().filter(y=>y.m.id!==x.m.id));
+        else scriviCoda(leggiCoda().map(y=>y.m.id===x.m.id?{...y,provato:true}:y));
+      }
+    }finally{ _codaGiro=null; }
+  })());
+  window.addEventListener('online',()=>void svuotaCoda());
+  document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&leggiCoda().length) void svuotaCoda(); });
+  setInterval(()=>{ if(!document.hidden&&leggiCoda().length) void svuotaCoda(); },30000);
   function pushToCoach(tipo, testo, meta){
     const m={id:uid(), ts:Date.now(), from:'atleta', tipo, testo, meta:meta||null, urgente:(tipo==='urgenza')};
-    thread.push(m); saveState(); if(window.lippolisCloudSync) window.lippolisCloudSync.sendMessage(m,'thread'); return m;
+    thread.push(m); saveState(); conEsito(m,inviaAlCoach(m,'thread')); return m;
   }
   function pushDiario(tipo, testo, meta){
     const m={id:uid(), ts:Date.now(), tipo, testo, meta:meta||null};
-    diario.push(m); saveState(); if(window.lippolisCloudSync) window.lippolisCloudSync.sendMessage(m,'diary'); return m;
+    diario.push(m); saveState(); conEsito(m,inviaAlCoach(m,'diary')); return m;
   }
   function pushDifferita(testo, categoria){
     const m={id:uid(), ts:Date.now(), testo, categoria, stato:'in attesa'};
-    differite.push(m); saveState(); if(window.lippolisCloudSync) window.lippolisCloudSync.sendMessage(m,'deferred'); return m;
+    differite.push(m); saveState(); conEsito(m,inviaAlCoach(m,'deferred')); return m;
   }
   function casoAperto(){ return thread.filter(m=>m.tipo==='urgenza' && !m.chiuso).slice(-1)[0] || null; }
 
@@ -1572,7 +1607,7 @@ button,input,textarea,select,a,label,.card-top,.field,.sgrow,[role="button"]{tou
       if(m.tipo==='assistente'&&m.from==='coach'){const tag=document.createElement('span');tag.className='tag';tag.textContent='Assistente Lippolis PT';d.appendChild(tag);d.appendChild(document.createElement('br'));}
       const text=String(m.testo||'');
       d.append(m.meta?.plainText||m.from==='coach'?text:text.replace(/<br\s*\/?>/gi,'\n').replace(/<\/?b>/gi,'').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&amp;/g,'&'));
-      const stamp=document.createElement('span');stamp.className='ts';stamp.textContent=fmtDataOra(m.ts)+(m.from==='atleta'&&m.letto?' · Letto':'');d.appendChild(stamp);
+      const stamp=document.createElement('span');stamp.className='ts';stamp.textContent=fmtDataOra(m.ts)+(m.inAttesa?' · In attesa di invio':m.from==='atleta'&&m.letto?' · Letto':'');d.appendChild(stamp);
       th.appendChild(d);
     });
   }
@@ -1712,14 +1747,15 @@ button,input,textarea,select,a,label,.card-top,.field,.sgrow,[role="button"]{tou
     const parts=t.split(/[\s,.+\/;\-]+/).filter(Boolean);
     return parts.length&&parts.every(p=>/^\d+$/.test(p)&&Number(p)>0)?parts.map(Number):null;
   }
-  function partiKg(value){
+  // piu: la serie ha più gruppi di ripetizioni («10,8»), quindi «40,25» può essere 40 e poi 25.
+  function partiKg(value,piu=false){
     const t=String(value??'').replace(/\s*kg\b\.?/gi,'').trim(); if(!t) return null;
     if(/^(p\.?\s?c\.?|c\.?\s?l\.?|corpo libero)$/i.test(t)) return [0];
     const out=[];
     for(const chunk of t.split(/\s*[\/+;]\s*|\s*-\s*(?=\d)|\s+/).filter(Boolean)){
-      // ,25 ,50 ,75 sono sempre decimali (41,25 kg = 41 e un quarto), mai un secondo carico.
+      // ,25 ,50 ,75 sono decimali (41,25 kg = 41 e un quarto), non un secondo carico.
       const m=chunk.match(/^(\d+),(\d{2,})$/);
-      if(m&&!/^(25|50|75)$/.test(m[2])&&Number(m[2])<Number(m[1])){ out.push(Number(m[1]),Number(m[2])); continue; }
+      if(m&&!(/^(25|50|75)$/.test(m[2])&&(!piu||Number(m[1]+'.'+m[2])%1.25===0))&&Number(m[2])<Number(m[1])){ out.push(Number(m[1]),Number(m[2])); continue; }
       const commas=chunk.split(',');
       if(commas.length>2){ if(!commas.every(x=>/^\d+$/.test(x)))return null; out.push(...commas.map(Number)); continue; }
       const n=valoreSerie(chunk); if(n===null||n<0) return null; out.push(n);
@@ -1727,7 +1763,7 @@ button,input,textarea,select,a,label,.card-top,.field,.sgrow,[role="button"]{tou
     return out.length?out:null;
   }
   function leggiSerie(ex, set, i){
-    const repsList=partiReps(set.reps), kgList=partiKg(set.kg), rir=valoreSerie(set.rir);
+    const repsList=partiReps(set.reps), kgList=partiKg(set.kg,repsList?.length>1), rir=valoreSerie(set.rir);
     const reps=repsList?repsList[0]:null, inputKg=kgList?kgList[0]:null;
     if(!repsList || (set.kg!==''&&set.kg!=null&&!kgList) || (inputKg===null&&!serieACorpoLibero(ex,i)&&!!ex.carico) || (set.rir!==''&&set.rir!=null&&(rir===null||rir<0||rir>10)))return null;
     const out={kg:inputKg??0,reps,rir};
@@ -2943,12 +2979,12 @@ button,input,textarea,select,a,label,.card-top,.field,.sgrow,[role="button"]{tou
   let sgSel=null, sgNota='';
   function openSegnala(nome, exSt){
     sgSel=null; sgNota=''; segnalaEx=nome;
-    const m=document.getElementById('sgModal');
+    const m=document.getElementById('sgModal'), m0=m;
     const opts=SG_MOTIVI.map(o=>`<button class="sg-opt${o.danger?' danger':''}" data-sg="${o.k}"><span class="rd"></span>${o.l}</button>`).join('');
     m.innerHTML=`<div class="sg-back"></div>
       <div class="sg-card">
         <div class="sg-t">Segnala un problema</div>
-        <div class="sg-s">${nome}</div>
+        <div class="sg-s">${esc(nome)}</div>
         <div class="sg-opts">${opts}</div>
         <div id="sgWarn"></div>
         <textarea class="sg-ta" id="sgNota" placeholder="Aggiungi un dettaglio: quando succede, dove lo senti, a che serie…"></textarea>
@@ -2969,18 +3005,28 @@ button,input,textarea,select,a,label,.card-top,.field,.sgrow,[role="button"]{tou
       inv.disabled=false;
     });
     document.getElementById('sgNota').addEventListener('input',e=>{ sgNota=e.target.value; });
-    inv.onclick=()=>{
-      if(!sgSel) return;
-      const mot=SG_MOTIVI.find(o=>o.k===sgSel);
-      const dett=sgNota.trim() ? '<br><span style="opacity:.85">«'+sgNota.trim().replace(/</g,'&lt;')+'»</span>' : '';
-      const corpo=`<b>${nome}</b><br>${mot.l}${dett}`;
-      if(sgSel==='dolore') pushToCoach('urgenza', corpo, {categoria:'dolore', origine:'esercizio'});
-      else pushDiario('segnalazione', corpo, {categoria:sgSel});
-      if(exSt) exSt.segnalato=sgSel;
+    inv.onclick=async()=>{
+      if(!sgSel||inv.disabled) return;
+      const tipo=sgSel, mot=SG_MOTIVI.find(o=>o.k===tipo), dett=sgNota.trim();
+      const corpo=[nome,mot.l,dett?'«'+dett+'»':''].filter(Boolean).join('\n');
+      inv.disabled=true; inv.textContent='Invio…';
+      const m=tipo==='dolore' ? pushToCoach('urgenza', corpo, {categoria:'dolore', origine:'esercizio', plainText:true})
+        : pushDiario('segnalazione', corpo, {categoria:tipo, origine:'esercizio', plainText:true});
+      if(exSt) exSt.segnalato=tipo;
       saveState();
-      chiudi(); renderNav();
+      // Si dice «inviata» solo se è arrivata davvero; dopo 8 secondi senza risposta resta in coda.
+      const ok=await Promise.race([m.invio,new Promise(r=>setTimeout(()=>r(false),8000))]);
+      if(ok){
+        chiudi(); toastMsg(tipo==='dolore' ? 'Notifica urgente inviata a Vittorio' : 'Segnalazione inviata a Vittorio');
+      } else {
+        const card=m0.querySelector('.sg-card');
+        if(card){
+          card.innerHTML=`<div class="sg-t">Non ancora inviata</div><div class="sg-warn">${I.alertTri}<span>${tipo==='dolore'?"<b>Vittorio non ha ancora ricevuto la segnalazione:</b> manca la connessione. Interrompi l'esercizio. Parte da sola appena torna la rete, se l'app è aperta; se il dolore è forte contattalo per telefono.":"Manca la connessione. La segnalazione è salvata e parte da sola appena torna la rete, se l'app è aperta."}</span></div><div class="sg-acts"><button class="inv" id="sgOk">Ho capito</button></div>`;
+          card.querySelector('#sgOk').onclick=chiudi;
+        }
+      }
+      renderNav();
       if(workoutView==='detail') wkRefresh();
-      toastMsg(sgSel==='dolore' ? 'Notifica urgente inviata a Vittorio' : 'Segnalazione inviata a Vittorio');
     };
   }
   function toastMsg(t){
@@ -3092,16 +3138,10 @@ button,input,textarea,select,a,label,.card-top,.field,.sgrow,[role="button"]{tou
       : [gemella,g&&perGiornoNormali[g.titolo+'|'+key],ultimiNormali[key],g&&ultimiPerGiorno[g.titolo+'|'+key],ultimiPesi[key]];
     return candidates.find(record=>record&&record.unit!=='sec'&&(record.perLato==null||record.perLato===!!ex.perLato));
   }
-  // Fino al 21/12/2026 «41,25» veniva salvato come 41 kg + «41 / 25»: una sola serie di ripetizioni e nessun blocco = era un decimale.
-  function carichiSanati(st){
-    const m=!st.repsTesto&&!(st.blocchi||[]).length&&String(st.kgTesto||'').match(/^(\d+) \/ (25|50|75)$/);
-    if(!m||Number(m[1])!==st.kg||Number(m[2])>=Number(m[1])) return st;
-    const {kgTesto,...resto}=st; return {...resto,kg:Number(m[1]+'.'+m[2])};
-  }
   function ricalcolaUltimi(){
     ultimiPesi={}; ultimiPerGiorno={}; nomiUltimi={}; ultimiNormali={}; perGiornoNormali={}; storicoNormali={};
     sessioni.slice().sort((a,b)=>a.ts-b.ts).forEach(se=> se.esercizi.forEach(e=>{
-      const sets=(e.sets||[]).filter(st=>st.reps!=null).map(carichiSanati);
+      const sets=(e.sets||[]).filter(st=>st.reps!=null);
       if(sets.length){
         const record={sets,perSide:!!(e.uni||e.lati?.length),unit:e.unita,perLato:e.perLato,
           target:e.target||null, prog:se.prog||'', settimana:se.settimana, giorno:se.giorno, nome:e.nome, ms:e.ms||0};
@@ -3248,8 +3288,8 @@ button,input,textarea,select,a,label,.card-top,.field,.sgrow,[role="button"]{tou
     const tot=g.esercizi.length, fatti=countDone(day);
     if(fatti<tot && !confirm('Hai completato '+fatti+' esercizi su '+tot+'. Concludere comunque l\'allenamento?')) return false;
     const k=chiaveNota(day), nota=(noteSessione[k]||'').trim();
-    sessioni.push({id:uid(), ts:Date.now(), prog:PROGRAMMA.nome, programVersionId:versioneSchedaLocale||null, settimana:PROGRAMMA.settimane[settCorr].n, scarico:oggiScarico(), giorno:day, dt:g.dt, titolo:g.titolo, nota, esercizi:es});
-    if(nota) pushDiario('feedback', `<b>${g.titolo}</b><br>${nota.replace(/</g,'&lt;')}`);
+    sessioni.push({id:uid(), ts:Date.now(), prog:PROGRAMMA.nome, programVersionId:versioneSchedaLocale||null, schedaDal:PROGRAMMA.settimane[0]?.dal||PROGRAMMA.dal||'', settimana:PROGRAMMA.settimane[settCorr].n, scarico:oggiScarico(), giorno:day, dt:g.dt, titolo:g.titolo, nota, esercizi:es});
+    if(nota) pushDiario('feedback', `${g.titolo}\n${nota}`, {plainText:true});
     noteSessione[k]='';
     ricalcolaUltimi();
     delete stato[day];
@@ -4304,6 +4344,23 @@ button,input,textarea,select,a,label,.card-top,.field,.sgrow,[role="button"]{tou
   let LS_KEY = 'lippolis_pt_atleta_v1_'+ACCOUNT_UID.replace(/[^a-zA-Z0-9_-]/g,'_');
   let _saveT = null;
   let bloccaSalvataggi = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+  // Se il telefono non ha più spazio, l'ultima versione resta qui in memoria e viene comunque mandata online.
+  let _nonScritto=null;
+  function scriviLocale(txt){
+    try{ localStorage.setItem(LS_KEY,txt); _nonScritto=null; return true; }
+    catch(e){
+      // Secondo tentativo senza le conversazioni, che si riscaricano dal server.
+      try{ const d=JSON.parse(txt); d.thread=[]; d.diario=[]; d.differite=[]; localStorage.setItem(LS_KEY,JSON.stringify(d)); _nonScritto=null; return true; }
+      catch(e2){ _nonScritto=txt; return false; }
+    }
+  }
+  let _avvisoSpazio=0;
+  function avvisaSpazio(){
+    const b=document.getElementById('syncBadge'), online=navigator.onLine!==false&&!!window.lippolisCloudSync;
+    if(!b||Date.now()-_avvisoSpazio<20000) return; _avvisoSpazio=Date.now();
+    b.textContent=online?'Memoria del telefono piena: salvo solo online. Libera spazio.':'Memoria piena e sei offline: non chiudere l\'app finché non torna la rete';
+    b.style.background='#b83d35'; b.classList.add('show'); clearTimeout(saveStateNow._t); saveStateNow._t=setTimeout(()=>b.classList.remove('show'),6000);
+  }
   function saveStateNow(){
     if(bloccaSalvataggi) return;
     clearTimeout(_saveT); _saveT=null;
@@ -4313,8 +4370,10 @@ button,input,textarea,select,a,label,.card-top,.field,.sgrow,[role="button"]{tou
         metriche: metriche.map(m=>({nome:m.nome, dati:m.dati})), seqIdx, giornoCorr, volTimer
       });
       scriviCopiaNativa(_txt);
-      localStorage.setItem(LS_KEY, _txt);
+      // L'invio online non dipende dal salvataggio sul telefono.
+      const scritto=scriviLocale(_txt);
       if(window.lippolisCloudSync) window.lippolisCloudSync.queue(JSON.parse(_txt));
+      if(!scritto){ avvisaSpazio(); return; }
       const b=document.getElementById('syncBadge');
       if(b){ b.textContent='Salvato su questo dispositivo'; b.style.background=''; b.classList.add('show'); clearTimeout(saveStateNow._t); saveStateNow._t=setTimeout(()=>b.classList.remove('show'), 1200); }
     }catch(e){}
@@ -4352,6 +4411,13 @@ button,input,textarea,select,a,label,.card-top,.field,.sgrow,[role="button"]{tou
     try{ sessionStorage.removeItem('lpt_recupero'); }catch(e){}
     if(recuperoFatto) return;
     recuperoFatto=true; bloccaSalvataggi=false; saveStateNow();
+  }
+  // Sedute della stessa scheda ripubblicata e carichi salvati male: si sistemano una volta e si risalvano (anche online).
+  function sistemaSedute(){
+    const A=window.allineaScheda; if(!A) return false;
+    const a=A.sanaSedute(sessioni), b=A.allineaSedute(a.sessioni,senzaScheda()?null:PROGRAMMA,versioneSchedaLocale);
+    if(!a.cambiate&&!b.cambiate) return false;
+    sessioni=b.sessioni; saveState(); return true;
   }
   function loadState(source){
     try{
@@ -4416,19 +4482,22 @@ button,input,textarea,select,a,label,.card-top,.field,.sgrow,[role="button"]{tou
   let accountDefaults = null;
   window.lippolisAthleteApi = {
     get storageKey(){ return LS_KEY; },
+    svuotaCoda: ()=>svuotaCoda(),
     flushPendingSave: ()=>{ if(_saveT)saveStateNow(); },
-    snapshot: ()=>{ try{return JSON.parse(localStorage.getItem(LS_KEY)||'null')||snapshot();}catch(e){return snapshot();} },
+    nonScritto: ()=>_nonScritto?JSON.parse(_nonScritto):null,
+    snapshot: ()=>{ try{return JSON.parse(_nonScritto||localStorage.getItem(LS_KEY)||'null')||snapshot();}catch(e){return snapshot();} },
     switchAccount: (uid)=>{
       const next=String(uid||'').replace(/[^a-zA-Z0-9_-]/g,'_'); if(!next) return false;
       if(next===ACCOUNT_UID) return false;
       if(_saveT)saveStateNow();
+      _nonScritto=null;
       const nextKey='lippolis_pt_atleta_v1_'+next;
       let cached=null; try{ cached=JSON.parse(localStorage.getItem(nextKey)||'null'); }catch(e){}
       ACCOUNT_UID=next; LS_KEY=nextKey; COPIE=['stato_'+next+'_a.json','stato_'+next+'_b.json'];
       try{ sessionStorage.setItem('lippolis_uid',uid); }catch(e){}
       nutrition={plan:null,state:'loading'}; coachSections={}; workoutView='list'; storicoEx=null;
       const defaults=structuredClone(accountDefaults);
-      loadState({...defaults,...(cached?.v===1?cached:{})});
+      loadState({...defaults,...(cached?.v===1?cached:{})}); sistemaSedute();
       impostaSettimana(settimanaPerData(Date.now())); ricalcolaUltimi(); applicaTema(); aggiornaAvatar(); renderView();
       return true;
     },
@@ -4438,8 +4507,11 @@ button,input,textarea,select,a,label,.card-top,.field,.sgrow,[role="button"]{tou
       const previousProgram=PROGRAMMA, oldVersion=versioneSchedaLocale, oldWeek=settCorr, oldDay=giornoCorr, oldScroll=view.scrollTop;
       const hasProgram=Object.hasOwn(value,'PROGRAMMA');
       const newVersion=hasProgram?(value.PROGRAMMA?String(window.__LIPPOLIS_PROGRAM_VERSION__||''):''):oldVersion;
-      const data={...snapshot(), ...value, versioneSchedaLocale:newVersion};
+      let data={...snapshot(), ...value, versioneSchedaLocale:newVersion};
       if(value.PROGRAMMA===null) data.PROGRAMMA=PROGRAMMA_DEFAULT;
+      // Stessa scheda ripubblicata con una correzione: la seduta in corso e le note passano alla versione nuova.
+      const corretta=oldVersion!==newVersion&&!!oldVersion&&!!window.allineaScheda?.stessaScheda(previousProgram,data.PROGRAMMA);
+      if(corretta) data=window.allineaScheda.migraInCorso(data,previousProgram,oldVersion,data.PROGRAMMA,newVersion,chiaveNome);
       const samePlan=JSON.stringify(data.PROGRAMMA)===JSON.stringify(previousProgram);
       if(samePlan && !oldVersion && newVersion){
         data.statoSett={...(data.statoSett||{})}; data.noteSessione={...(data.noteSessione||{})};
@@ -4449,8 +4521,9 @@ button,input,textarea,select,a,label,.card-top,.field,.sgrow,[role="button"]{tou
       const changed=!samePlan || (oldVersion!==newVersion && !!oldVersion);
       data.salvato=Number(data.salvato||Date.now());
       data.giornoCorr=changed?0:oldDay;
-      try{ localStorage.setItem(LS_KEY,JSON.stringify(data)); }catch(e){}
+      scriviLocale(JSON.stringify(data));
       loadState(data); applicaTema();
+      if(!sistemaSedute()&&corretta) saveState();
       if(changed || senzaScheda()){ workoutView='list'; storicoEx=null; }
       impostaSettimana(!changed && PROGRAMMA.settimane[oldWeek]?oldWeek:settimanaPerData(Date.now())); ricalcolaUltimi(); aggiornaAvatar(); renderNav();
       if(!document.getElementById('poseSlots'))renderView();
@@ -4491,10 +4564,13 @@ button,input,textarea,select,a,label,.card-top,.field,.sgrow,[role="button"]{tou
       }
     },
     applyMessages: (messages)=>{
-      thread=messages.filter(x=>x.channel==='thread');
-      diario=messages.filter(x=>x.channel==='diary');
+      // I messaggi ancora in coda restano visibili finché il server non li ha.
+      const arrivati=new Set(messages.map(x=>x.meta?.clientId).filter(Boolean));
+      const attesa=ch=>leggiCoda().filter(x=>x.channel===ch&&!arrivati.has(x.m.id)).map(x=>({...x.m,channel:ch,inAttesa:true}));
+      thread=[...messages.filter(x=>x.channel==='thread'),...attesa('thread')];
+      diario=[...messages.filter(x=>x.channel==='diary'),...attesa('diary')];
       differite=messages.filter(x=>x.channel==='deferred');
-      try{ const d=window.lippolisAthleteApi.snapshot(); d.thread=thread; d.diario=diario; d.differite=differite; d.salvato=Date.now(); localStorage.setItem(LS_KEY,JSON.stringify(d)); }catch(e){}
+      try{ const d=window.lippolisAthleteApi.snapshot(); d.thread=thread; d.diario=diario; d.differite=differite; d.salvato=Date.now(); scriviLocale(JSON.stringify(d)); }catch(e){}
       const log=document.getElementById('coThread');
       if(activeTab==='coach'&&coVista==='home'&&log){
         const atBottom=view.scrollHeight-view.scrollTop-view.clientHeight<90;
@@ -4509,6 +4585,7 @@ button,input,textarea,select,a,label,.card-top,.field,.sgrow,[role="button"]{tou
   // ====== AVVIO ======
   accountDefaults=structuredClone(snapshot());
   loadState();
+  sistemaSedute();
   applicaTema();
   if(PROGRAMMA===PROGRAMMA_DEFAULT){
     (function importaStorico(){ const ids=new Set(sessioni.map(x=>x.id)); SEED_SESSIONI.forEach(x=>{ if(!ids.has(x.id)) sessioni.push(x); }); })();
@@ -4534,6 +4611,6 @@ button,input,textarea,select,a,label,.card-top,.field,.sgrow,[role="button"]{tou
   })();
 </script>
 <script src="supabase-config.js"></script>
-<script type="module" src="src/athlete.mjs?v=20261221-tecniche"></script>
+<script type="module" src="src/athlete.mjs?v=20261221-bug"></script>
 </body>
 </html>
