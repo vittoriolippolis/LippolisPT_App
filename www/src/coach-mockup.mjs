@@ -5,6 +5,7 @@ import { openAccountMenu, otherSavedAccounts, rememberAccount } from "./account-
 import { anteprimaSerie, athleteSessions, athleteWeightHistory, clientProgramList, mockupToProgram, programToMockup, nutritionSummary } from "./coach-mockup-model.mjs";
 import { parseExerciseVideo } from "./exercise-video.mjs";
 import { toAthleteProgram } from "./workout-metrics.mjs";
+import { aggiornaSulPosto, perConfronto, uguali, unisci, unisciElenco } from "./unione-workspace.mjs";
 import { gruppiReps } from "./tecniche.mjs";
 import { recognizeInBodyPhoto, requiredBiaFields } from "./bia-ocr.mjs";
 import { markChatRead } from "./chat.mjs";
@@ -114,16 +115,21 @@ let erroreSalvataggio="";
 function saveWorkspace(explicit=false) {
   if(!workspaceLoaded)return Promise.resolve(false);
   const task=saveQueue.catch(()=>{}).then(async ()=>{
-    const payload=workspacePayload(), signature=JSON.stringify(payload);
+    let payload=workspacePayload(), signature=JSON.stringify(payload);
     if(signature!==workspaceSignature){
       setSaveStatus("Salvataggio…");
+      // La data di modifica serve anche all'app del PC: si aggiorna solo sulle voci cambiate davvero.
+      segnaModificati(ui.programmi,base.programs);segnaModificati(ui.pianiAlimentari,base.mealPlans);
+      payload=workspacePayload();signature=JSON.stringify(payload);
+      let foto=fotografa();
       let result=await conLimite(supabase.rpc("save_coach_workspace",{p_expected:workspaceRevision,p_content:payload}));
-      if(result.error?.code==="PT409"){
+      // Un altro dispositivo ha salvato nel frattempo: si uniscono le due versioni e si riprova.
+      for(let giro=0;result.error?.code==="PT409"&&giro<3;giro++){
         await syncWorkspace();
-        const merged=workspacePayload();
-        result=await conLimite(supabase.rpc("save_coach_workspace",{p_expected:workspaceRevision,p_content:merged}));
-        workspaceRevision=checked(result);workspaceSignature=JSON.stringify(merged);
-      } else { workspaceRevision=checked(result); workspaceSignature=signature; }
+        payload=workspacePayload();signature=JSON.stringify(payload);foto=fotografa();
+        result=await conLimite(supabase.rpc("save_coach_workspace",{p_expected:workspaceRevision,p_content:payload}));
+      }
+      workspaceRevision=checked(result); workspaceSignature=signature; base=foto;
       setSaveStatus("Salvato su Supabase");
     }
     if(explicit)ui.toast("Salvato nel database");
@@ -133,6 +139,10 @@ function saveWorkspace(explicit=false) {
   return task.then(v=>{erroreSalvataggio="";return v;},error=>{
     erroreSalvataggio=error?.code==="23514"?"la libreria ha superato lo spazio disponibile nel database":friendlyAuthError(error).replace(/\.$/,"");
     setSaveStatus("Salvataggio non riuscito");fail(error);return false;});
+}
+function segnaModificati(list,prima){
+  const B=new Map(prima.map(x=>[x.id,x]));
+  for(const p of list){ const b=B.get(p.id); if(b&&!uguali(b,perConfronto(p)))p.aggiornato=Date.now(); }
 }
 function setSaveStatus(message){const status=$("asTxt");if(status)status.textContent=message;}
 
@@ -205,13 +215,16 @@ function fetchDirectory(){
     supabase.from("programs").select("*").eq("coach_id",uid),
     supabase.from("coach_client_sections").select("*"),
     supabase.from("program_drafts").select("*").eq("coach_id",uid).eq("status","draft"),
-    supabase.from("messages").select("id,athlete_id,text,created_at").eq("type","urgenza").order("created_at",{ascending:false}).limit(100)
+    supabase.from("messages").select("id,athlete_id,text,created_at").eq("type","urgenza").order("created_at",{ascending:false}).limit(100),
+    // Segnalazioni non urgenti sugli esercizi (fastidio, carico, tecnica, attrezzo): ultimi 14 giorni.
+    supabase.from("messages").select("id,athlete_id,text,metadata,created_at").eq("type","segnalazione")
+      .gte("created_at",new Date(Date.now()-14*86400000).toISOString()).order("created_at",{ascending:false}).limit(200)
   ]);
 }
 // prefetch: richieste già partite (all'avvio vanno in parallelo con il workspace)
 async function loadDirectory(prefetch) {
   const epoch=++loadEpoch;
-  const [people,plans,sections,clientDrafts,urgent]=await (prefetch||fetchDirectory());
+  const [people,plans,sections,clientDrafts,urgent,reports]=await (prefetch||fetchDirectory());
   if(epoch!==loadEpoch)return;
   replace(ui.clienti,checked(people).map(p=>({...p,nome:p.display_name||`${p.first_name} ${p.last_name}`,reg:p.created_at?.slice(0,10)||today(),attivo:p.status==="active"})));
   void loadClientPhotos().catch(()=>{});
@@ -225,7 +238,7 @@ async function loadDirectory(prefetch) {
     const plan=programToMockup(item.program,item.id);
     if(!ui.programmi.some(p=>p.id===item.id))ui.programmi.push({...plan,_remote:{id:item.id,revision:item.revision,clientId:item.athlete_id}});
   }
-  urgentMessages=checked(urgent);
+  urgentMessages=checked(urgent);exerciseReports=checked(reports);
   refreshSignals();
 }
 // Programmazioni e piani importati dall'app del PC (lpt_schede.py / lpt_alimentazione.py)
@@ -239,29 +252,77 @@ function fromStoredProgram(p){
   const m=programToMockup(p.program,p.id);
   return {...m,clienti:p.clienti||0,aggiornato:p.aggiornato||0,importato:true,settimane:m.weeks.length,esercizi:countExercises(m)};
 }
-function mergeLibrary(list,remote,convert){
-  let changed=false;
-  for(const item of remote||[]){
-    if(!item?.id||deletedLibraryIds.has(item.id))continue;
-    const index=list.findIndex(x=>x.id===item.id);
-    if(index<0){list.push(convert(item));changed=true;}
-    else if(Number(item.aggiornato||0)>Number(list[index].aggiornato||0)){list[index]=convert(item);changed=true;}
-  }
-  return changed;
+// ---- Due dispositivi aperti insieme (PC e telefono) ----
+// «base» è l'ultima versione comune col database: serve a capire chi ha cambiato cosa (unione-workspace.mjs).
+let base={programs:[],mealPlans:[],resto:{}};
+const copiaPulita=v=>JSON.parse(JSON.stringify(v??null));
+function fotografa(){
+  return {programs:ui.programmi.map(perConfronto),mealPlans:ui.pianiAlimentari.map(perConfronto),resto:copiaPulita(workspace)};
 }
-// Rilegge il workspace dal database e aggiunge quello che è arrivato da fuori (es. import dal PC).
+function baseDaContenuto(content={}){
+  const {programs,mealPlans,...resto}=content;
+  return {programs:(programs||[]).filter(p=>p?.id).map(p=>perConfronto(fromStoredProgram(p))),mealPlans:(mealPlans||[]).filter(p=>p?.id).map(perConfronto),resto:copiaPulita(resto)};
+}
+// Unisce un elenco della libreria (schede o piani) sul posto. In caso di scontro sullo stesso punto si tengono tutte e due le versioni.
+function unisciLibreria(list,primaBase,remoti){
+  const mio=list.map(perConfronto), suoi=remoti.map(perConfronto), pieni=new Map(remoti.map(x=>[x.id,x]));
+  const copia=v=>v._remote?null:{...v,id:crypto.randomUUID(),nome:`${v.nome||"Senza nome"} (altro dispositivo)`};
+  const unito=unisciElenco(primaBase,mio,suoi,{copia,eliminati:deletedLibraryIds}).filter(Boolean);
+  if(uguali(unito,mio))return false;
+  const mie=new Map(list.map(x=>[x.id,x])), nuovi=unito.map(v=>{
+    const qui=mie.get(v.id);
+    if(!qui){ const r=pieni.get(v.id); return r||completa(v); }
+    if(!uguali(perConfronto(qui),v)){
+      const {viewMode}=qui;
+      aggiornaSulPosto(qui,completa(v)); if(viewMode)qui.viewMode=viewMode;
+      qui.aggiornato=Date.now();
+    }
+    return qui;
+  });
+  replace(list,nuovi);
+  return true;
+}
+function completa(v){
+  if(!Array.isArray(v.weeks))return v;
+  for(const w of v.weeks)for(const g of w?.giorni||[])for(const e of g?.esercizi||[])for(const s of e?._advanced?.sets||[])if(s&&!s.id)s.id=crypto.randomUUID();
+  return {...v,settimane:v.weeks.length,esercizi:countExercises(v)};
+}
+function applicaEserciziModificati(edits){
+  for(const [id,value] of Object.entries(edits||{})){
+    const found=ui.libreria.find(ex=>ex.id===id);
+    if(found)Object.assign(found,value);else ui.libreria.unshift(value);
+  }
+}
+// Rilegge il workspace dal database e lo unisce a quello aperto qui (import dal PC, modifiche dal telefono…).
 async function syncWorkspace(){
   if(!workspaceLoaded)return false;
   const saved=checked(await conLimite(supabase.from("coach_workspaces").select("content,revision").eq("coach_id",uid).maybeSingle()));
-  if(!saved||saved.revision===workspaceRevision)return false;
-  const before=workspaceSignature===JSON.stringify(workspacePayload());
-  const a=mergeLibrary(ui.programmi,saved.content?.programs,fromStoredProgram);
-  const b=mergeLibrary(ui.pianiAlimentari,saved.content?.mealPlans,x=>structuredClone(x));
-  workspaceRevision=saved.revision;
-  // se in locale non c'era niente da salvare, ora il pannello coincide con il database
-  if(before)workspaceSignature=JSON.stringify(workspacePayload());
-  if((a||b)&&["workout","nutrizione"].includes(ui.view))ui.render();
-  return a||b;
+  if(!saved||saved.revision<=workspaceRevision)return false;   // più vecchia: è arrivata prima di un nostro salvataggio
+  // Prima di cambiare gli oggetti: c'è qualcosa di non salvato qui?
+  const sporco=workspaceSignature!==JSON.stringify(workspacePayload());
+  const {programs,mealPlans,...resto}=saved.content||{}, nuovaBase=baseDaContenuto(saved.content);
+  const a=unisciLibreria(ui.programmi,base.programs,(programs||[]).filter(p=>p?.id).map(fromStoredProgram));
+  const b=unisciLibreria(ui.pianiAlimentari,base.mealPlans,structuredClone((mealPlans||[]).filter(p=>p?.id)));
+  const prima=copiaPulita(workspace), unito=unisci(base.resto,prima,copiaPulita(resto)), c=!uguali(prima,unito);
+  if(c){
+    const cambiati=Object.fromEntries(Object.entries(unito.exerciseEdits||{}).filter(([id,v])=>!uguali(v,prima.exerciseEdits?.[id])));
+    aggiornaSulPosto(workspace,unito); applicaEserciziModificati(cambiati);
+  }
+  workspaceRevision=saved.revision; base=nuovaBase;
+  if(!sporco&&uguali(fotografa(),nuovaBase))workspaceSignature=JSON.stringify(workspacePayload());
+  else { workspaceSignature=""; ui.scheduleSave(); }
+  if(a||b||c)ridisegnaDopoUnione();
+  return a||b||c;
+}
+function ridisegnaDopoUnione(){
+  // La scheda o il piano aperto è stato eliminato da un altro dispositivo.
+  if(ui.view==="programma"&&ui.currentProg&&!ui.programmi.includes(ui.currentProg)){ui.toast("Questa scheda è stata eliminata da un altro dispositivo");ui.go("workout");return;}
+  if(ui.view==="piano"&&ui.currentPiano&&!ui.pianiAlimentari.includes(ui.currentPiano)){ui.toast("Questo piano è stato eliminato da un altro dispositivo");ui.go("nutrizione");return;}
+  if(!["workout","nutrizione","programma","piano"].includes(ui.view))return;
+  // Mai togliere il campo sotto le dita: si ridisegna quando finisce di scrivere.
+  const attivo=document.activeElement;
+  if(ui.main.contains(attivo)&&/^(INPUT|TEXTAREA|SELECT)$/.test(attivo.tagName)){attivo.addEventListener("blur",()=>setTimeout(ridisegnaDopoUnione,150),{once:true});return;}
+  ui.render();
 }
 
 // Toglie una sola voce dalla libreria con una richiesta minuscola, senza rimandare tutto il workspace
@@ -271,6 +332,7 @@ async function deleteLibraryItem(kind,list,item){
   const esito=checked(await conLimite(supabase.rpc("coach_delete_library_item",{p_kind:kind,p_id:String(item.id)})));
   deletedLibraryIds.add(item.id);
   const index=list.findIndex(x=>x.id===item.id); if(index>=0)list.splice(index,1);
+  const inBase=base[kind]; if(Array.isArray(inBase))base[kind]=inBase.filter(x=>x.id!==item.id);
   // revisione successiva alla nostra = nessun altro ha scritto nel frattempo; altrimenti ci pensa syncWorkspace
   if(esito?.found&&esito.revision===workspaceRevision+1){
     workspaceRevision=esito.revision;
@@ -340,7 +402,14 @@ async function loadClientPhotos(){
 }
 new MutationObserver(()=>paintAvatars()).observe(document.documentElement,{childList:true,subtree:true});
 
-let urgentMessages=[];
+let urgentMessages=[], exerciseReports=[];
+const MOTIVI={dolore:"Dolore",fastidio:"Fastidio articolare",carico:"Carico da rivedere",tecnica:"Dubbio sull'esecuzione",attrezzo:"Attrezzo non disponibile"};
+// Testo leggibile: i messaggi vecchi contenevano codice HTML.
+function testoMessaggio(m){
+  const t=String(m?.text||"");
+  if(m?.metadata?.plainText||!/<(b|br|span)\b/i.test(t))return t;
+  return t.replace(/<br\s*\/?>/gi,"\n").replace(/<[^>]*>/g,"").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&quot;/g,'"').replace(/&amp;/g,"&");
+}
 function refreshSignals() {
   const priorities=[], dates=[];
   for(const c of ui.clienti){
@@ -356,8 +425,15 @@ function refreshSignals() {
       const id=c.id+":urgent:"+message.id;
       const status=workspace.priority[id];
       priorities.push({id:priorities.length+1,key:id,clientId:c.id,cliente:c.nome,urgenza:"alta",fonte:"chat",tag:"Segnalazione",
-        titolo:"Segnalazione del cliente",evidenza:String(message.text||"").replace(/<[^>]*>/g," ").slice(0,380),azione:"Apri la conversazione e valuta la segnalazione.",cta:"Rispondi",tono:"rassicurante",
+        titolo:"Segnalazione del cliente",evidenza:testoMessaggio(message).replace(/\n+/g," · ").slice(0,380),azione:"Apri la conversazione e valuta la segnalazione.",cta:"Rispondi",tono:"rassicurante",
         messaggio:`Ciao ${c.first_name}, ho letto la tua segnalazione. Puoi dirmi come va adesso?`,...(status?.stato==="rimandato"&&status.date!==today()?{messaggio:status.messaggio}:status)});
+    }
+    for(const report of exerciseReports.filter(m=>m.athlete_id===c.id).slice(0,5)){
+      const id=c.id+":report:"+report.id, status=workspace.priority[id];
+      priorities.push({id:priorities.length+1,key:id,clientId:c.id,cliente:c.nome,urgenza:"media",fonte:"auto",tag:"Esercizio",
+        titolo:MOTIVI[report.metadata?.categoria]||"Segnalazione su un esercizio",evidenza:`${displayDate(report.created_at)} · ${testoMessaggio(report).replace(/\n+/g," · ")}`.slice(0,380),
+        azione:"Valuta la segnalazione e correggi la scheda se serve.",cta:"Rispondi",tono:"rassicurante",
+        messaggio:`Ciao ${c.first_name}, ho visto la tua segnalazione. Raccontami meglio cosa succede.`,...(status?.stato==="rimandato"&&status.date!==today()?{messaggio:status.messaggio}:status)});
     }
     const days=end?Math.round((Date.parse(end)-Date.parse(today()))/86400000):null;
     const priorityTitle=!active?"Scheda da assegnare":days<0?"Scheda scaduta":days!=null&&days<=7?"Scheda in scadenza":"";
@@ -714,15 +790,16 @@ async function refreshCoachThread(){
   const log=$("chatLog"), client=chatClient;
   if(!log||!client)return;
   const request=++threadRequest;
-  const messages=checked(await supabase.from("messages").select("*").eq("athlete_id",client).eq("channel","thread")
+  const messages=checked(await supabase.from("messages").select("*").eq("athlete_id",client).or("channel.eq.thread,type.eq.segnalazione")
     .order("created_at",{ascending:false}).order("id",{ascending:false}).limit(150)).reverse();
   if(request!==threadRequest||!log.isConnected||chatClient!==client)return;
   const atBottom=!log.dataset.loaded||log.scrollHeight-log.scrollTop-log.clientHeight<64;
-  log.innerHTML=messages.map(m=>`<div class="chat-bubble${m.sender_id===uid?" mine":""}">${m.type==="urgenza"?"<strong>Urgenza</strong><br>":""}${m.type==="assistente"?"<strong>Assistente Lippolis PT</strong><br>":""}${escape(m.text)}<time datetime="${escape(m.created_at)}">${escape(displayDate(m.created_at))} · ${chatTime(m.created_at)}${m.sender_id===uid&&m.read_at?" · Letto":""}</time></div>`).join("")||'<p class="chat-empty">Nessun messaggio. Inizia la conversazione.</p>';
+  log.innerHTML=messages.map(m=>`<div class="chat-bubble${m.sender_id===uid?" mine":""}">${m.type==="urgenza"?"<strong>Urgenza</strong><br>":m.type==="segnalazione"?"<strong>Segnalazione su un esercizio</strong><br>":""}${m.type==="assistente"?"<strong>Assistente Lippolis PT</strong><br>":""}${escape(testoMessaggio(m))}<time datetime="${escape(m.created_at)}">${escape(displayDate(m.created_at))} · ${chatTime(m.created_at)}${m.sender_id===uid&&m.read_at?" · Letto":""}</time></div>`).join("")||'<p class="chat-empty">Nessun messaggio. Inizia la conversazione.</p>';
   log.dataset.loaded="1";
   if(atBottom)log.scrollTop=log.scrollHeight;
-  if(!document.hidden&&messages.some(m=>m.sender_id!==uid&&!m.read_at)){
-    await markChatRead(client,messages,uid);
+  const conversazione=messages.filter(m=>m.channel==="thread");
+  if(!document.hidden&&conversazione.some(m=>m.sender_id!==uid&&!m.read_at)){
+    await markChatRead(client,conversazione,uid);
     await refreshInbox();
   }
 }
@@ -924,7 +1001,7 @@ function paintWeightHistory({weighIns,exercises},sessions=[]){
     body=sessions.length?sessions.map((session,index)=>`<details class="weight-list weight-session" ${index===0?"open":""}>
       <summary><strong>${displayDate(session.ts)}</strong> · ${escape(session.title)}<span class="weight-session-count">${session.exercises.length} esercizi</span></summary>
       ${session.program?`<p class="weight-session-program">${escape(session.program)}${session.week?` · settimana ${session.week}`:""}${session.note?` · ${escape(session.note)}`:""}</p>`:""}
-      ${session.exercises.map(ex=>`<div class="weight-session-ex"><h3>${escape(ex.name)}</h3>${setsTable(ex.sets,ex.unit,false)}${ex.note?`<p class="weight-session-program">${escape(ex.note)}</p>`:""}</div>`).join("")}
+      ${session.exercises.map(ex=>`<div class="weight-session-ex"><h3>${escape(ex.name)}${ex.segnalato?` · Segnalato: ${escape(MOTIVI[ex.segnalato]||ex.segnalato)}`:""}</h3>${setsTable(ex.sets,ex.unit,false)}${ex.note?`<p class="weight-session-program">${escape(ex.note)}</p>`:""}</div>`).join("")}
     </details>`).join(""):'<p class="weight-empty">Nessuna seduta registrata.</p>';
   }
   host.innerHTML=`<div class="subtabs" role="tablist">${tabs.map(([id,label])=>`<button type="button" role="tab" aria-selected="${weightTab===id}" class="${weightTab===id?"on":""}" data-wtab="${id}">${label}</button>`).join("")}</div>
@@ -1029,7 +1106,7 @@ function programDetail(c,r){
         </tbody></table></div>`).join("")}</details>`).join("")||row("Scheda senza settimane");
   }
   const sessionsHTML=sessions.length?sessions.map(session=>`<details class="weight-list weight-session"><summary><strong>${displayDate(session.ts)}</strong> · ${escape(session.title)}<span class="weight-session-count">${session.exercises.length} esercizi</span></summary>
-      ${session.exercises.map(ex=>`<div class="weight-session-ex"><h3>${escape(ex.name)}</h3>${setsTable(ex.sets,ex.unit,false)}</div>`).join("")}</details>`).join("")
+      ${session.exercises.map(ex=>`<div class="weight-session-ex"><h3>${escape(ex.name)}${ex.segnalato?` · Segnalato: ${escape(MOTIVI[ex.segnalato]||ex.segnalato)}`:""}</h3>${setsTable(ex.sets,ex.unit,false)}</div>`).join("")}</details>`).join("")
     :'<p class="weight-empty">Nessuna seduta registrata con questa scheda.</p>';
   drawClient(c,escape(r.name),`${info}${r.published?`<h2 class="ptgroup">Scheda</h2>${weeksHTML}`:""}<h2 class="ptgroup">Sedute registrate</h2>${sessionsHTML}`,
     button("mockDetailStorico","Scarica storico pesi")+button("mockDetailPacchetto","Scarica pacchetto cambio scheda",true)+(r.published?button("mockDetailExport","Esporta"):"")+`<button type="button" class="btn btn-ghost btn-danger-ghost" id="mockDetailDelete">Elimina</button>`);
@@ -1378,10 +1455,9 @@ async function start(){
       workspaceRevision=saved.revision;const {programs,mealPlans,...rest}=saved.content;
       workspace={...workspace,...rest};
       replace(ui.programmi,(programs||[]).map(fromStoredProgram));replace(ui.pianiAlimentari,mealPlans||[]);
-      for(const [id,value] of Object.entries(workspace.exerciseEdits)){
-        const found=ui.libreria.find(ex=>ex.id===id);
-        if(found)Object.assign(found,value);else ui.libreria.unshift(value);
-      }
+      applicaEserciziModificati(workspace.exerciseEdits);
+      for(const p of [...ui.programmi,...ui.pianiAlimentari])p.id ||= crypto.randomUUID();
+      base=fotografa();
     }
     // Video della libreria su Cloudflare R2 (www/video-esercizi.js), se l'esercizio non ne ha uno suo.
     for(const ex of ui.libreria){
@@ -1440,6 +1516,7 @@ async function start(){
     feed.on("postgres_changes",{event:"*",schema:"public",table:"profiles"},async()=>{
       try{await loadDirectory();refreshChat();if(["home","clienti"].includes(ui.view))ui.render();}catch(error){fail(error);}
     }).on("postgres_changes",{event:"*",schema:"public",table:"messages"},event=>{
+      if(event.new?.type==="segnalazione"&&event.eventType==="INSERT"){reload();if(ui.view==="chat"&&chatClient===event.new.athlete_id)void refreshCoachThread().catch(fail);return;}
       if(event.new?.channel!=="thread")return;
       refreshChat();
       if(event.eventType==="INSERT"&&event.new.sender_id!==uid&&event.new.type==="urgenza")reload();
