@@ -10,10 +10,10 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="LIPPOLIS PT">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=20261221">
 <link rel="manifest" href="manifest.webmanifest">
 <script src="installa-app.js?v=20261128-installa"></script>
-<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=20261221">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800;900&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -66,8 +66,8 @@
   }
 
   .topbar{display:flex; align-items:center; gap:10px; padding:8px 20px 12px;}
-  .logo{width:34px;height:34px;border-radius:8px;display:grid;place-items:center;background:#23262B; box-shadow:var(--shadow-card);}
-  .logo svg{width:20px;height:20px;}
+  .logo{width:34px;height:34px;border-radius:8px;display:grid;place-items:center;background:var(--logo-fondo,#12C7A2); box-shadow:var(--shadow-card);}
+  .logo svg{width:24px;height:24px;}
   .topbar .name{font-family:'Archivo',system-ui,sans-serif; font-weight:600; font-size:15px; letter-spacing:0; color:var(--text);}
   .topbar .name b{color:var(--accent-ink);}
   .topbar .avatar{margin-left:0; width:34px;height:34px;border-radius:50%; background:linear-gradient(150deg,var(--accent),var(--accent-dark)); display:grid;place-items:center; font-family:'Archivo',system-ui,sans-serif; font-weight:600; font-size:14px; color:var(--on-accent); box-shadow:var(--shadow-card); cursor:pointer;}
@@ -1144,10 +1144,11 @@ button,input,textarea,select,a,label,.card-top,.field,.sgrow,[role="button"]{tou
 <link rel="stylesheet" href="chat.css?v=20261121-account">
 </head>
 <body>
+<script src="avvio.js?v=20261221-logo"></script>
   <div class="phone">
     <div class="topbar">
       <div class="logo">
-        <svg viewBox="0 0 24 24" fill="none"><rect x="2" y="9" width="3" height="6" rx="1.2" fill="var(--accent)"/><rect x="5.5" y="7" width="3" height="10" rx="1.2" fill="var(--accent)"/><rect x="15.5" y="7" width="3" height="10" rx="1.2" fill="var(--accent)"/><rect x="19" y="9" width="3" height="6" rx="1.2" fill="var(--accent)"/><rect x="8" y="11" width="8" height="2" rx="1" fill="var(--accent)"/></svg>
+        <svg viewBox="0 0 100 100" aria-hidden="true"><g transform="translate(11.5 0) skewX(-12)"><path d="M8 17L29 8V71H94L88 92H8Z" fill="var(--logo-l,#fff)"/><path d="M36 8H70a22 22 0 0 1 0 44H58V55L36 64.5Z M58 25V35H69a5 5 0 0 0 0-10Z" fill="var(--logo-p,#04231B)" fill-rule="evenodd"/></g></svg>
       </div>
       <div class="name">LIPPOLIS<b>PT</b></div>
       <div class="account-tools">
@@ -1438,6 +1439,7 @@ button,input,textarea,select,a,label,.card-top,.field,.sgrow,[role="button"]{tou
     const Lacc=lumRel(r,g,b);
     const st=document.documentElement.style;
     st.setProperty('--accent', a);
+    window.LippolisAvvio?.colore(a, ACCOUNT_UID!=='anonymous');   // logo e schermata di avvio seguono il colore
     st.setProperty('--accent-rgb', r+','+g+','+b);
     st.setProperty('--accent-2', hsl2hex(h, sa, Math.min(0.82, l+0.08)));
     st.setProperty('--accent-dark', hsl2hex(h, sa, Math.max(0.16, l-0.16)));
