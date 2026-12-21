@@ -2,7 +2,7 @@ import { supabase, supabaseConfigured } from "./supabase.mjs";
 import { friendlyAuthError, getAuthorizedSession, logout } from "./auth.mjs";
 import { watchAthleteNutrition } from "./nutrition-athlete.mjs";
 import { toAthleteProgram } from "./workout-metrics.mjs?v=20261128-multiserie";
-import { preparaTecniche } from "./tecniche.mjs?v=20261128-multiserie";
+import { preparaTecniche } from "./tecniche.mjs?v=20261221-tecniche";
 import { markChatRead } from "./chat.mjs";
 import { openAccountMenu, otherSavedAccounts, rememberAccount } from "./account-switch.mjs";
 import { createNotifications } from "./notifications.mjs";

@@ -2,9 +2,10 @@ import { adminCall, supabase, profileFromRow } from "./supabase.mjs";
 import { compatta, espandi } from "./libreria-compatta.mjs";
 import { getAuthorizedSession, friendlyAuthError, logout } from "./auth.mjs";
 import { openAccountMenu, otherSavedAccounts, rememberAccount } from "./account-switch.mjs";
-import { athleteSessions, athleteWeightHistory, clientProgramList, mockupToProgram, programToMockup, nutritionSummary } from "./coach-mockup-model.mjs";
+import { anteprimaSerie, athleteSessions, athleteWeightHistory, clientProgramList, mockupToProgram, programToMockup, nutritionSummary } from "./coach-mockup-model.mjs";
 import { parseExerciseVideo } from "./exercise-video.mjs";
 import { toAthleteProgram } from "./workout-metrics.mjs";
+import { gruppiReps } from "./tecniche.mjs";
 import { recognizeInBodyPhoto, requiredBiaFields } from "./bia-ocr.mjs";
 import { markChatRead } from "./chat.mjs";
 import { createNotifications } from "./notifications.mjs";
@@ -1004,6 +1005,12 @@ async function deleteProgramRow(c,r){
   }catch(error){fail(error);}
 }
 
+// «3 × 6-8»; con una tecnica d'intensità, come nell'app del cliente: «2 × 6-8» e «1 × 6-8 + Stripping».
+function serieReps(e){
+  const gruppi=gruppiReps(e);
+  if(gruppi)return gruppi.map(g=>`${g.n} × ${escape(g.t)}`).join("<br>");
+  return `${escape(e.serie)} × ${escape(Array.isArray(e.repsSerie)&&e.repsSerie.length?e.repsSerie.join(" / "):(e.reps??""))}${e.unita==="sec"?" s":""}`;
+}
 function programDetail(c,r){
   const sessions=athleteSessions(snapshots.get(c.id)).filter(s=>s.program.toLocaleLowerCase("it")===r.name.toLocaleLowerCase("it")
     &&(!r.start||new Date(s.ts).toISOString().slice(0,10)>=r.start)&&(!r.end||new Date(s.ts).toISOString().slice(0,10)<=r.end));
@@ -1018,7 +1025,7 @@ function programDetail(c,r){
       ${(w.giorni||[]).map(d=>`<div class="weight-session-ex"><h3>${escape(d.dt?d.dt+" · ":"")}${escape(d.titolo||d.title||"Giorno")}</h3>
         <table class="weight-table ptex"><thead><tr><th scope="col"></th><th scope="col">Esercizio</th><th scope="col">Serie × rip.</th><th scope="col">Rec.</th><th scope="col">RIR</th></tr></thead><tbody>
         ${(d.esercizi||[]).map(e=>`<tr><td>${escape(e.badge||"")}</td><td>${escape(e.nome)}${e.note?`<small class="ptexnote">${escape(e.note)}</small>`:""}</td>
-          <td>${escape(e.serie)} × ${escape(Array.isArray(e.repsSerie)&&e.repsSerie.length?e.repsSerie.join(" / "):(e.reps??""))}${e.unita==="sec"?" s":""}</td><td>${escape(e.rec??"")}</td><td>${escape(e.rir??"")}</td></tr>`).join("")}
+          <td>${serieReps(e)}</td><td>${escape(e.rec??"")}</td><td>${escape(e.rir??"")}</td></tr>`).join("")}
         </tbody></table></div>`).join("")}</details>`).join("")||row("Scheda senza settimane");
   }
   const sessionsHTML=sessions.length?sessions.map(session=>`<details class="weight-list weight-session"><summary><strong>${displayDate(session.ts)}</strong> · ${escape(session.title)}<span class="weight-session-count">${session.exercises.length} esercizi</span></summary>
@@ -1580,7 +1587,7 @@ async function importaSchedeExcel(){
   };
 }
 
-window.CoachDB={conferma,importaSchedeExcel,birthDate,bodyWeightPanel,saveWorkspace,syncWorkspace,deleteProgram,deleteMealPlan,saveProgram,assignProgram,publishNutrition,confirmNutritionDayDeletion,createClient,openClient,programHistory,clientSection,weightHistoryOverview,addMeasure,metricActions,createExercise,saveExercise,exerciseAttachments,settings,sendPriority,storeSignal,recipes,renderInbox,editCalendarReminder,deleteCalendarReminder};
+window.CoachDB={conferma,importaSchedeExcel,anteprimaSerie,birthDate,bodyWeightPanel,saveWorkspace,syncWorkspace,deleteProgram,deleteMealPlan,saveProgram,assignProgram,publishNutrition,confirmNutritionDayDeletion,createClient,openClient,programHistory,clientSection,weightHistoryOverview,addMeasure,metricActions,createExercise,saveExercise,exerciseAttachments,settings,sendPriority,storeSignal,recipes,renderInbox,editCalendarReminder,deleteCalendarReminder};
 $("coachLogout").onclick=signOutCoach;
 $("coachSwitch").onclick=openCoachAccounts;
 void start();

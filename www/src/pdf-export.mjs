@@ -1,6 +1,14 @@
 // Esporta in PDF la scheda di allenamento e i consigli alimentari del cliente.
 // jsPDF è incluso nel sito (www/vendor) e si carica solo al primo export: funziona anche offline nell'APK.
 
+import { gruppiReps } from "./tecniche.mjs";
+
+// Ripetizioni in tabella; con una tecnica d'intensità: «2 x 6-8» e a capo «1 x 6-8 + Stripping».
+function repsTabella(ex) {
+  const gruppi = gruppiReps(ex);
+  return gruppi ? gruppi.map((g) => (gruppi.length > 1 ? `${g.n} x ${g.t}` : g.t)).join("\n") : elenco(ex.repsSerie) || ex.reps || "";
+}
+
 // Tecniche per serie (dal pannello) che la nota del PT non nomina già: «Serie 4: Stripping · 2 scarichi −20%».
 function tecnicheNota(ex) {
   const note = String(ex?.note || "").toLocaleLowerCase("it");
@@ -55,7 +63,7 @@ export function workoutPdfModel(program, { cliente = "", fmtRec = (ex) => String
             nome: pdfText(ex.nome),
             muscolo: pdfText(ex.muscolo || ""),
             serie: timed ? "-" : pdfText(`${ex.serie ?? ""}${uni && !perLato ? " per lato" : ""}`),
-            reps: pdfText(timed ? ex.tempo || ex.reps || "" : elenco(ex.repsSerie) || ex.reps || "") + (ex.unita === "sec" && !timed ? " sec" : ""),
+            reps: pdfText(timed ? ex.tempo || ex.reps || "" : repsTabella(ex)) + (ex.unita === "sec" && !timed ? " sec" : ""),
             rec: pdfText(fmtRec(ex) || "-"),
             rir: pdfText(ex.rirTxt ?? ex.rir ?? "-"),
             carico: pdfText(elenco(ex.carichiSerie) || ex.carico || "-"),

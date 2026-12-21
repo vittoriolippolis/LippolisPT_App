@@ -1,6 +1,7 @@
 import { convertLegacyProgram, validateV2Program } from "./workout-metrics.mjs";
 import { parseExerciseVideo } from "./exercise-video.mjs";
-import { normalizzaTecnica } from "./tecniche.mjs";
+import { normalizzaTecnica, gruppiReps } from "./tecniche.mjs";
+import { repsApp } from "./import-scheda.mjs";
 // Nomi equivalenti degli esercizi (stesso file dell'app cliente): lo storico li unisce.
 import "../nomi-esercizi.js";
 
@@ -37,6 +38,16 @@ export function applicaTecnica(sets, tecnica) {
   if (!tec) return sets;
   for (const i of serieTecnica(tecnica.serie, sets.length)) sets[i].technique = { ...tec };
   return sets;
+}
+/** Serie come le vedrà il cliente, per il builder: «2 × 6-8 · 1 × 6-8 + Stripping». Vuoto se non ci sono tecniche. */
+export function anteprimaSerie(item) {
+  const n = Math.min(20, Math.trunc(Number(item?.serie) || 0));
+  if (n < 1 || !String(item.rip || "").trim()) return "";
+  const [reps, perSerie] = repsApp(String(item.rip || ""), n);
+  const ex = { serie: n, reps, repsSerie: perSerie || undefined, note: item.note || "" };
+  if (item.tecnica?.t) ex.tecniche = applicaTecnica(Array.from({ length: n }, () => ({})), item.tecnica).map((r) => r.technique || null);
+  const gruppi = gruppiReps(ex);
+  return gruppi ? gruppi.map((g) => `${g.n} × ${g.t}`).join(" · ") : "";
 }
 // Righe v2 → scelta del builder (la più comune: una tecnica sulle serie indicate).
 export function tecnicaDaSerie(sets) {
