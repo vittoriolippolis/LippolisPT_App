@@ -19,7 +19,7 @@ const codice = [
 
 function motore({ PROGRAMMA, settCorr, sessioni }) {
   const ctx = { PROGRAMMA, settCorr, giornoCorr: 0, giorni: PROGRAMMA.settimane[settCorr].giorni, sessioni,
-    ultimiPesi: {}, ultimiPerGiorno: {}, nomiUltimi: {}, ultimiNormali: {}, perGiornoNormali: {},
+    ultimiPesi: {}, ultimiPerGiorno: {}, nomiUltimi: {}, ultimiNormali: {}, perGiornoNormali: {}, storicoNormali: {},
     window: { ruoliCarichiDaNota: require(path.join(www, "note-carichi.js")).ruoliCarichiDaNota }, registraSerie: () => true, toSec: v => { const m = String(v).match(/^(\d+):(\d+)$/); return m ? +m[1] * 60 + +m[2] : +v || 0; },
     chiaveNome: n => require(path.join(www, "nomi-esercizi.js")).chiaveNomeEsercizio(n) };
   ctx.chiaveEsercizio = ex => ex.ms > 1 ? ctx.chiaveNome(ex.nome) + " #" + ex.ms : ctx.chiaveNome(ex.nome);
@@ -146,4 +146,84 @@ test("curl alternato (screen 15/12): slot insieme e carico che sale, non «↓ 1
     sessioni: [{ ...seduta(1, "Braccia", ex.nome, [[12.5, 11, 1], [12.5, 11, 1], [12.5, 11, 1], [12.5, 11, 1], [12.5, 9, 1], [12.5, 9, 1]], 1, { uni: true, lati: ["DX", "SX", "DX", "SX", "DX", "SX"] }), prog: "vecchia" }] });
   assert.equal(m.isUnilat(ex), false);
   assert.deepEqual(kg(m.suggSets(ex)), [14.5, 14.5, 14.5]);
+});
+
+// ---- Dicembre 2026: il carico suggerito deve dire la stessa cosa della nota ----
+const BASE = { nome: "Pendulum squat", serie: "3", reps: "8-10", rir: 1 };
+const conNota = (note, sets, extra = {}) => { const oggi = { ...BASE, ...extra, note }; return dueSett({ ...BASE, ...extra }, oggi, sets).suggSets(oggi); };
+
+test("«seconda e terza con un peso più alto» e «solo la prima resta alla base»", () => {
+  assert.deepEqual(kg(conNota("Prima serie con il carico della volta scorsa, seconda e terza con un peso più alto.", [[60, 10], [62.5, 8], [60, 9]])), [60, 62.5, 62.5]);
+  assert.deepEqual(kg(conNota("Solo la prima serie resta alla base: seconda e terza al carico nuovo.", [[60, 10], [60, 10], [60, 9]])), [60, 62.5, 62.5]);
+});
+
+test("«carico più alto che hai chiuso»: non conta una serie più pesante ma fallita", () => {
+  assert.deepEqual(kg(conNota("Tutte e tre le serie con il carico più alto che hai chiuso finora.", [[60, 10], [62.5, 9], [65, 5]])), [62.5, 62.5, 62.5]);
+});
+
+test("70% dei carichi abituali e carico scritto in chili, anche al primo utilizzo", () => {
+  const sg = conNota("Settimana di scarico: circa il 70% dei carichi abituali.", [[100, 10], [100, 9], [100, 8]], {});
+  assert.deepEqual(kg(sg), [70, 70, 70]);
+  const ex = { nome: "Stacchi tesi manubri", serie: "2", reps: "10-12", rir: 2, note: "Carico di lavoro: 22 kg per manubrio, non oltre." };
+  const m = motore({ PROGRAMMA: { nome: "P", settimane: [sett(1, giorno("Gambe", [ex]))] }, settCorr: 0, sessioni: [] });
+  assert.deepEqual(kg(m.suggSets(ex)), [22, 22]);
+});
+
+test("top set: sale solo a 7 reps; bake off con la seconda serie più pesante", () => {
+  const TB = { nome: "Spinte in alto con manubri", reps: "1 x 5-7 - 2 x 10-12", repsSerie: ["5-7", "10-12", "10-12"] };
+  const nota = "Se nel top set hai già chiuso 7 reps sali di uno scatto, altrimenti stesso carico e una rep in più. Nel bake off la seconda serie più pesante della prima.";
+  assert.deepEqual(kg(conNota(nota, [[40, 7], [30, 12], [30, 11]], TB)), [42, 30, 32]);
+  assert.deepEqual(kg(conNota(nota, [[40, 6], [30, 12], [30, 11]], TB)), [40, 30, 32]);
+  // Nota uguale tutte le settimane: «se nel primo set chiudi 7 reps, la volta dopo si sale».
+  const dopo = "Top set e bake off: riparti dal carico che conosci e se nel primo set chiudi 7 reps, la volta dopo si sale.";
+  assert.deepEqual(kg(conNota(dopo, [[40, 7], [30, 12], [30, 11]], TB)), [42, 30, 30]);
+  assert.deepEqual(kg(conNota(dopo, [[40, 6], [30, 12], [30, 11]], TB)), [40, 30, 30]);
+});
+
+test("«chiuse 12 reps in tutte le serie, la volta dopo si sale» vale per la seduta dopo", () => {
+  const ex1 = { nome: "Lat machine", serie: "3", reps: "10-12", rir: 1, note: "Chiuse 12 reps in tutte e tre le serie, la volta dopo il carico sale." }, ex2 = { ...ex1, note: "Petto alto." };
+  assert.deepEqual(kg(dueSett(ex1, ex2, [[50, 12], [50, 12], [50, 12]]).suggSets(ex2)), [52.5, 52.5, 52.5]);
+  assert.deepEqual(kg(dueSett(ex1, ex2, [[50, 12], [50, 12], [50, 11]]).suggSets(ex2)), [50, 50, 50]);
+});
+
+test("prima serie sotto il range: non si aumenta; molto sotto: si scende", () => {
+  assert.deepEqual(kg(conNota("", [[60, 7], [60, 6], [60, 6]])), [60, 60, 60]);
+  assert.deepEqual(kg(conNota("", [[60, 4], [60, 4], [60, 3]])), [56.25, 56.25, 56.25]);
+});
+
+test("stesso esercizio due volte a settimana: «la volta scorsa» è l'ultima seduta, non lo stesso giorno", () => {
+  const nota = "Tre serie con lo stesso carico della volta scorsa.", ex = { ...BASE, note: nota };
+  const PROGRAMMA = { nome: "P", settimane: [1, 2].map(n => ({ n, fase: "", giorni: [giorno("A", [ex]), giorno("B", [ex])] })) };
+  const s1 = seduta(1, "A", BASE.nome, [[60, 10], [60, 10], [60, 10]], 1), s2 = { ...seduta(1, "B", BASE.nome, [[65, 9], [65, 9], [65, 8]], 2), giorno: 1 };
+  assert.deepEqual(kg(motore({ PROGRAMMA, settCorr: 1, sessioni: [s1, s2] }).suggSets(ex)), [65, 65, 65]);
+  // Bersagli diversi nei due giorni: ogni giorno segue la sua strada.
+  const altro = { ...ex, reps: "15-20" };
+  const P2 = { nome: "P", settimane: [1, 2].map(n => ({ n, fase: "", giorni: [giorno("A", [ex]), giorno("B", [altro])] })) };
+  assert.deepEqual(kg(motore({ PROGRAMMA: P2, settCorr: 1, sessioni: [s1, { ...s2, esercizi: [{ ...s2.esercizi[0], sets: s2.esercizi[0].sets.map(x => ({ ...x, kg: 45, reps: 18 })) }] }] }).suggSets(ex)), [60, 60, 60]);
+});
+
+test("serie interrotte: carico da 8 reps, e non falsano le serie normali la volta dopo", () => {
+  const tec = [null, null, { t: "interrotte", blocchi: 2, reps: 5, testo: "Serie interrotte · 3×5" }];
+  const ex = { nome: "Leg curl sdraiato", serie: "3", reps: "10-12", rir: 1, note: "" }, conTec = { ...ex, tecniche: tec };
+  const a = kg(dueSett(ex, conTec, [[50, 12, 1], [50, 11, 1], [50, 11, 1]]).suggSets(conTec));
+  assert.deepEqual(a.slice(0, 2), [50, 52.5]); assert.ok(a[2] > 50 && a[2] <= 57.5, String(a[2]));
+  const m = dueSett(conTec, ex, [[50, 12, 1], [52.5, 11, 1], [55, 5, 0]]);
+  m.sessioni[0].esercizi[0].sets[2].tecnica = "interrotte"; vm.runInContext("ricalcolaUltimi()", m);
+  assert.deepEqual(kg(m.suggSets(ex)), [50, 52.5, 52.5]);
+});
+
+test("41,25 kg è un decimale, 30,20 resta un drop; le serie già salvate male si leggono giuste", () => {
+  const ex = { ...BASE, note: "Stesso carico della volta scorsa." };
+  const m = dueSett(BASE, ex, [[41, 10], [41, 9], [41, 9]]);
+  assert.deepEqual([...vm.runInContext('partiKg("41,25")', m)], [41.25]);
+  assert.deepEqual([...vm.runInContext('partiKg("102,50")', m)], [102.5]);
+  assert.deepEqual([...vm.runInContext('partiKg("30,20")', m)], [30, 20]);
+  m.sessioni[0].esercizi[0].sets.forEach(x => { x.kgTesto = "41 / 25"; }); vm.runInContext("ricalcolaUltimi()", m);
+  assert.deepEqual(kg(m.suggSets(ex)), [41.25, 41.25, 41.25]);
+});
+
+test("scatto: 2 kg solo con i manubri, 1,25 kg per il resto anche se la scheda importata dice 2,5", () => {
+  const m = motore({ PROGRAMMA: { nome: "P", settimane: [sett(1, giorno("X", []))] }, settCorr: 0, sessioni: [] });
+  const st = nome => vm.runInContext(`stepOf(${JSON.stringify({ nome, step: 2.5 })})`, m);
+  assert.deepEqual(["Curl con manubri", "Hammer curl", "Leg curl sdraiato", "Hammer curl ai cavi", "Panca piana"].map(st), [2, 2, 1.25, 1.25, 1.25]);
 });

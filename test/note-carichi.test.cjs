@@ -57,6 +57,35 @@ const casi=[
 ['Leg extension',3,"ULTIMA SERIE - drop set: spara quanti più colpi possibili, recupera 20\" e con lo stesso carico chiudi altre reps.",'null'],
 ['Alzate laterali manubri',3,"Busto leggermente inclinato in avanti, mignolo che sale per primo. Obiettivo MC16: 14 kg × 15. · Ultima serie: stripping doppio, togli il 20% due volte",'null'],
 ['Leg extension',3,"Esercizio nuovo, perciò carico gestibile e ripetizioni pulite. Se il bacino si sposta per aiutarti, scala il carico.",'null'],
+// Frasi delle schede dell'autunno 2026 (dicembre: i carichi suggeriti non seguivano la nota).
+["Spinte su panca inclinata con manubri",4,"Prima serie col carico che conosci, serve a prendere le misure. Nella seconda sali di uno scatto e portala fino in fondo. Terza al carico nuovo se la seconda è stata pulita, altrimenti torni alla base.","B I N B"],
+["Hack Squat",4,"Prima serie alla base, seconda sali di uno scatto e portala fino in fondo, terza nuovo carico se la seconda è stata pulita, quarta alla base. Profondità prima del carico, sempre.","B I N B"],
+["Spinte su panca inclinata con manubri",4,"Oggi il carico nuovo prende tre serie su quattro: solo la prima resta alla base. È qui che si vede se quel carico è davvero tuo.","B N N N"],
+["Rematore al Macchinario T-Bar",4,"Solo la prima serie resta alla base: seconda, terza e quarta al carico nuovo.","B N N N"],
+["Croci Pectoral Machine",4,"Serie dritte al carico nuovo.","N N N N T"],
+["Spinte su panca inclinata con manubri",4,"Seconda e terza serie uno scatto sopra il tuo carico base, prima e quarta al base. Se nella terza non arrivi a 8 colpi puliti torna al base: non voglio ripetizioni sporche pur di tenere il peso.","B N N B"],
+["Rematore al Macchinario T-Bar",4,"Le due serie centrali vanno uno scatto sopra il tuo base, prima e quarta restano al base. Voglio la stessa chiusura delle scapole sia sul carico leggero sia su quello pesante.","B N N B"],
+["Rematore al Macchinario T-Bar",4,"Una serie al base per prendere confidenza, poi tre serie uno scatto sopra.","B N N N"],
+["Leg press a 45°",4,"Prima serie al base, dalla seconda alla quarta uno scatto sopra.","B N N N"],
+["Spinte su panca inclinata con manubri",4,"Tutte e quattro le serie allo stesso carico, uno scatto sopra il tuo base. Quattro serie identiche: quando ci riesci, quel carico è tuo.","N N N N"],
+["Rematore al Macchinario T-Bar",4,"Quattro serie, un solo carico: quello uno scatto sopra il base, dalla prima all'ultima.","N N N N"],
+["Pendulum Squat",3,"Prima serie con il carico della volta scorsa, seconda e terza con un peso più alto. Se nella terza non arrivi a 8 reps pulite, torna al carico della prima.","B N N"],
+["Chest Press Convergente",3,"Nella prima serie il carico della volta scorsa, seconda e terza più pesanti. Se nella terza scendi sotto le 8 reps, torna al carico della prima.","B N N"],
+["Pendulum Squat",3,"Prima serie con il carico della volta scorsa, seconda e terza con il peso più alto che hai chiuso finora: oggi cerchiamo una rep in più, non un disco in più.","B M M"],
+["Stacco rumeno con bilanciere",2,"Prima serie con il carico più alto della volta scorsa. Nella seconda aumenta ancora, ma solo se la schiena è rimasta ferma dall'inizio alla fine.","M I"],
+["Pendulum Squat",3,"Tutte e tre le serie con il carico più alto che hai chiuso finora. La terza deve scendere quanto la prima, anche con le gambe che bruciano.","M M M T"],
+["Rematore al Macchinario T-Bar",3,"Tre serie identiche, stesso carico e stessa chiusura delle scapole.","M M M"],
+["Pendulum Squat",3,"Tre serie con lo stesso carico della volta scorsa, a caccia delle 10 reps su tutte.","K K K"],
+["Pendulum Squat",3,"Prima con il carico della volta scorsa, nella seconda dammi il peso più alto che hai mai messo sul pendulum, nella terza torna al carico della prima.","B X B"],
+["Crunch ai cavi in ginocchio",2,"Corda ai lati della testa. Prima serie con il carico della volta scorsa, nella seconda aumenta se hai chiuso 12 reps.","B I"],
+["Lat Machine",3,"Petto alto e gomiti che scendono verso i fianchi. Chiuse 12 reps in tutte e tre le serie, la volta dopo aumenta.","K K K"],
+["Spinte in alto con manubri da seduto",3,"Se nel top set hai già chiuso 7 reps sali di uno scatto, altrimenti stesso carico e una rep in più. Nel bake off la seconda serie più pesante della prima. Dopo il top set scala il carico.","U B I"],
+["Spinte in alto con manubri da seduto",3,"Oggi si macina: top set con il carico più alto che muovi per almeno 5 reps pulite, poi bake off con lo stesso peso in entrambe le serie.","M M M"],
+["Spinte in alto con manubri da seduto",3,"Top set e bake off: riparti dal carico che conosci e se nel primo set chiudi 7 reps, la volta dopo si sale. Dopo il top set scala il carico.","K K K"],
+["Spinte su panca inclinata con manubri",3,"Ultima seduta di petto del blocco: top set con uno scatto in più, anche solo per 5 reps pulite. Nel bake off il carico che reggi in entrambe le serie.","U M M"],
+["Spinte in alto con manubri da seduto",3,"Consolidamento: stessi carichi della volta scorsa dalla prima all'ultima serie, nessuna tecnica. Se il top set oggi ti sembra meno pesante, stiamo lavorando bene.","K K K"],
+["Leg Curl sdraiato",3,"Ultima serie a serie interrotte: 5 colpi, 20\" di pausa, altri 5, 20\" di pausa, e chiudi gli ultimi a fatica con lo stesso carico.","null"],
+["Calf Raises alla Pressa a 45°",4,"Scendi con il tallone finché il polpaccio tira, resta 2\" lì e sali più in alto che puoi. Non voglio vedere serie con reps infinite: carichi pesanti.","null"],
 ];
 
 for (const [nome, n, nota, atteso] of casi) {
@@ -74,7 +103,7 @@ test("«segnalo come nuovo carico» fa salire la base, le altre frasi no", () =>
 test("il motore usa la nota prima del metodo classico", () => {
   assert.match(html, /<script src="note-carichi\.js[^"]*"><\/script>/);
   assert.match(html, /PRIMA LE NOTE[^\n]*\n\s*if\(mode==='range'\|\|mode==='variabili'\)\{\n\s*const daNota=suggDaNota\(/);
-  const i = html.indexOf("const daNota=suggDaNota("), j = html.indexOf("if(conv) return conv;"), k = html.indexOf("tecnica1(seq).forEach");
+  const i = html.indexOf("const daNota=suggDaNota("), j = html.indexOf("if(conv) return conv;"), k = html.indexOf("tecnica1(seq,st).forEach");
   assert.ok(i > 0 && i < j && j < k, "nota → conversione → metodo classico");
 });
 
@@ -95,4 +124,12 @@ test("questionario leggibile: colori del tema dell'app, mai lo sfondo esterno --
   assert.match(qz, /\.qz-d\{[^}]*background:var\(--surface/);
   assert.match(qz, /\.qz-av\{border:0; background:var\(--accent,#12c7a2\); color:var\(--on-accent/);
   assert.match(qz, /\.qz-scala \.qz-opz\{display:grid; grid-template-columns:repeat\(5,1fr\)/);
+});
+
+test("indicazioni sul carico scritte in altro modo: percentuale, chili, carico da trovare, soglia per salire", () => {
+  assert.deepEqual([R("Settimana di scarico: circa il 70% dei carichi abituali, nessun cedimento.", { n: 3 })].map((r) => [r.tipo, r.perc])[0], ["perc", 0.7]);
+  assert.deepEqual([R("Carico di lavoro: 22 kg per manubrio, non oltre.", { n: 2 })].map((r) => [r.tipo, r.kg])[0], ["kg", 22]);
+  assert.deepEqual([R("Trova un 12-15 RM pulito e segnalo.", { n: 3 })].map((r) => [r.tipo, r.reps])[0], ["trova", 15]);
+  assert.deepEqual([R("Chiuse 12 reps in tutte e tre le serie, la volta dopo il carico sale.", { n: 3 })].map((r) => [r.tipo, r.soglia])[0], ["tot", 12]);
+  assert.equal(R("Panca 75, niente top set: due serie da 15-20 reps con tre colpi sempre in canna.", { n: 2 }), null);
 });

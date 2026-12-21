@@ -605,6 +605,7 @@
   .note-field{margin-top:10px; display:flex; flex-direction:column; gap:5px;}
   .tec-row{margin-top:10px; display:grid; grid-template-columns:minmax(0,2fr) minmax(0,1fr); gap:9px; max-width:620px;}
   .tec-row .detf.is-off{opacity:.45;}
+  .tec-prev{margin-top:8px; font-size:12.5px; font-weight:600; color:var(--accent-ink,var(--accent)); line-height:1.4;}
   .detf-ta{width:100%; min-height:44px; resize:vertical; background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:8px 10px; color:var(--text); font-family:'Manrope',system-ui,sans-serif; font-size:13px; line-height:1.4; outline:none; transition:.15s;}
   .detf-ta::placeholder{color:var(--muted2);}
   .ex-group{position:relative; margin:14px 0 2px; padding:18px 11px 11px; background:var(--accent-soft); border:1px solid rgba(var(--accent-rgb),.32); border-left:3px solid var(--accent); border-radius:14px; display:flex; flex-direction:column; gap:9px;}
@@ -2469,8 +2470,11 @@ window.caricaXLSX=(()=>{let attesa=null;return ()=>window.XLSX?Promise.resolve(w
     const n=Math.max(1,parseInt(e.serie,10)||1), t=e.tecnica?.t||'';
     const scope=[['ultima','Ultima serie'],['ultime2','Ultime due'],['tutte','Tutte le serie'],['prima','Prima serie']].concat(Array.from({length:n},(_,i)=>[String(i+1),(i+1)+'ª serie']));
     return '<div class="tec-row"><label class="detf"><span class="detf-l">Tecnica</span><select class="detf-sel" data-tec="t">'+TEC_OPZ.map(o=>'<option value="'+o[0]+'">'+o[1]+'</option>').join('')+'</select></label>'+
-      '<label class="detf'+(!t||t==='top_bake'?' is-off':'')+'"><span class="detf-l">Su</span><select class="detf-sel" data-tec="serie"'+(!t||t==='top_bake'?' disabled':'')+'>'+scope.map(o=>'<option value="'+o[0]+'">'+o[1]+'</option>').join('')+'</select></label></div>';
+      '<label class="detf'+(!t||t==='top_bake'?' is-off':'')+'"><span class="detf-l">Su</span><select class="detf-sel" data-tec="serie"'+(!t||t==='top_bake'?' disabled':'')+'>'+scope.map(o=>'<option value="'+o[0]+'">'+o[1]+'</option>').join('')+'</select></label></div>'+
+      '<div class="tec-prev" data-tecprev></div>';
   }
+  // Le serie come le vedrà il cliente: «2 × 6-8 · 1 × 6-8 + Stripping».
+  function mostraSerie(row,ex){ const el=row.querySelector('[data-tecprev]'); if(!el) return; const t=window.CoachDB?.anteprimaSerie?.(ex)||''; el.hidden=!t; el.textContent=t?'Serie: '+t:''; }
   function exCard(e, gi, ei){
     return '<div class="day-ex" data-exrow="'+gi+'-'+ei+'"><div class="dex-main"><div class="dex-n">'+escapeHTML(e.nome)+'</div>'+(e.muscolo?'<div class="dex-m">'+escapeHTML(e.muscolo)+'</div>':'')+'</div>'+
       '<div class="dex-actions"><button class="dex-btn" data-exmove="'+gi+'-'+ei+'" title="Muovi" aria-label="Muovi">'+I.move+'</button><button class="dex-btn" data-excopy="'+gi+'-'+ei+'" title="Copia negli altri giorni" aria-label="Copia">'+I.copy+'</button><button class="dex-btn" data-exedit="'+gi+'-'+ei+'" title="Modifica esercizio" aria-label="Modifica">'+I.edit+'</button><button class="dex-btn" data-exadd="'+gi+'-'+ei+'" title="Aggiungi superserie / alternativa" aria-label="Aggiungi">'+I.plus+'</button><button class="dex-btn is-danger" data-delex="'+gi+'-'+ei+'" title="Elimina" aria-label="Elimina">'+I.trash+'</button></div>'+
@@ -2590,17 +2594,18 @@ window.caricaXLSX=(()=>{let attesa=null;return ()=>window.XLSX?Promise.resolve(w
         if(key==='tipo'){
           ctrl.addEventListener('change', e=>{ ex.tipo=e.target.value; if(ex.tipo==='tempo' && ex.rip && !/^\d{2}:\d{2}$/.test(ex.rip)) ex.rip=''; closeTimePicker(); renderProgramma(); });
         } else {
-          ctrl.addEventListener('input', e=>{ ex[key]=e.target.value; scheduleSave(); });
+          ctrl.addEventListener('input', e=>{ ex[key]=e.target.value; mostraSerie(row,ex); scheduleSave(); });
         }
         ctrl.addEventListener('mousedown', e=>e.stopPropagation());
       });
+      mostraSerie(row,ex);
       row.querySelectorAll('[data-tec]').forEach(ctrl=>{
         const k=ctrl.dataset.tec;
         ctrl.value = k==='t' ? (ex.tecnica?.t||'') : (ex.tecnica?.serie||'ultima');
         ctrl.addEventListener('change', e=>{
           const v=e.target.value;
           if(k==='t'){ if(!v) delete ex.tecnica; else ex.tecnica={t:v, serie: v==='tensione'?'tutte':(ex.tecnica?.serie||'ultima')}; renderProgramma(); }
-          else if(ex.tecnica){ ex.tecnica={t:ex.tecnica.t, serie:v}; scheduleSave(); }
+          else if(ex.tecnica){ ex.tecnica={t:ex.tecnica.t, serie:v}; mostraSerie(row,ex); scheduleSave(); }
         });
         ctrl.addEventListener('mousedown', e=>e.stopPropagation());
       });
@@ -2913,6 +2918,6 @@ window.caricaXLSX=(()=>{let attesa=null;return ()=>window.XLSX?Promise.resolve(w
   window.CoachMock = { I, main, COACH, clienti, programmi, libreria, pianiAlimentari, metriche, scadenze, prioritaOggi, go, render, toast, openModal, closeModal, pageHead, cliStrip, initials, fmt, renderCliMetriche, buildChart, renderProgramma, renderPiano, renderEsercizio, fillPriorita, renderHomeCalendar, calendarEvents, calendarKinds, openNotificationSettings, scheduleSave, openEsercizio, get view(){return view}, get currentClient(){return currentClient}, get currentProg(){return currentProg}, get currentPiano(){return currentPiano}, setClient(c,s=null){currentClient=c;clientSection=s;go('cliente')}, backClient(){clientSection=null;render()}, openProgramma, openPiano, setPliche(v,sex,age){plicheVals=v;plicheSex=sex;plicheAge=age}, getPliche(){return {v:plicheVals,sex:plicheSex,age:plicheAge}} };
 </script>
 <script src="supabase-config.js"></script>
-<script type="module" src="src/coach-mockup.mjs?v=20261115-cliente-piano"></script>
+<script type="module" src="src/coach-mockup.mjs?v=20261221-tecniche"></script>
 </body>
 </html>

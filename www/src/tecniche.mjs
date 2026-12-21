@@ -72,6 +72,28 @@ export function etichettaTecnica(value) {
   return nome;
 }
 
+/**
+ * Ripetizioni di una serie con la sua tecnica accanto: «6-8 + Stripping».
+ * Top set e bake off dicono che serie è, non aggiungono lavoro: «5-7 Top set».
+ */
+export function repsConTecnica(reps, value) {
+  const r = text(reps), tec = normalizzaTecnica(value);
+  if (!tec) return r;
+  const nome = etichettaTecnica(tec).split(" · ")[0];
+  return r ? `${r}${/^(top set|bake off)/i.test(nome) ? " " : " + "}${nome}` : nome;
+}
+
+/** Serie uguali raggruppate: [{ n: 2, t: "6-8" }, { n: 1, t: "6-8 + Stripping" }]. null se l'esercizio non ha tecniche. */
+export function gruppiReps(ex, tecniche = tecnicheEsercizio(ex)) {
+  if (!tecniche?.some(Boolean)) return null;
+  const out = [];
+  tecniche.forEach((tec, i) => {
+    const t = repsConTecnica(ex.repsSerie?.[i] || ex.reps, tec), last = out[out.length - 1];
+    if (last && last.t === t) last.n++; else out.push({ n: 1, t });
+  });
+  return out;
+}
+
 /** Passi della catena dopo la serie principale: pause (timer) e blocchi da registrare. */
 export function passiTecnica(value) {
   const tec = normalizzaTecnica(value);
@@ -228,8 +250,11 @@ export function preparaTecniche(program) {
         else delete item.ms;
         const tec = tecnicheEsercizio(item);
         // Testo e passi già pronti: l'app cliente (script classico) li legge senza ricalcolarli.
-        if (tec) item.tecniche = tec.map((x) => x && { ...x, testo: etichettaTecnica(x), passi: passiTecnica(x) });
-        else delete item.tecniche;
+        if (tec) {
+          item.repsGruppi = gruppiReps(item, tec);
+          item.tecniche = tec.map((x, s) => x && { ...x, testo: etichettaTecnica(x), passi: passiTecnica(x), reps_testo: repsConTecnica(item.repsSerie?.[s] || item.reps, x) });
+        }
+        else { delete item.tecniche; delete item.repsGruppi; }
       });
       i = j;
     }
