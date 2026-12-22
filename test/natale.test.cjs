@@ -58,3 +58,8 @@ test("prova dal Profilo: solo sul dispositivo del PT, resta riaprendo l'app e sc
   assert.equal(apri().corrente(luglio), null);
   assert.equal(mem["lpt-natale-prova"], undefined);
 });
+
+test("la foto del profilo in alto resta intera: il tema colora solo il tondo con le iniziali", () => {
+  assert.match(css, /\.topbar \.avatar:not\(\.has-photo\)\{/);
+  assert.doesNotMatch(css, /\.avatar\{/);
+});

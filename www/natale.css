@@ -7,7 +7,7 @@ html[data-natale]{
 }
 html[data-natale] .phone{isolation:isolate;}
 html[data-natale] .logo{--logo-l:#fff; --logo-p:#8FE0EC; background:#1D3646;}
-html[data-natale] .topbar .avatar{background:var(--nt-neve); color:var(--nt-notte);}
+html[data-natale] .topbar .avatar:not(.has-photo){background:var(--nt-neve); color:var(--nt-notte);}
 
 /* neve */
 .nt-neve{position:absolute; inset:0; z-index:-1; overflow:hidden; pointer-events:none;}
