@@ -1191,7 +1191,7 @@ button,input,textarea,select,a,label,.card-top,.field,.sgrow,[role="button"]{tou
   </div>
 
 
-<script src="natale.js?v=20261222"></script>
+<script src="natale.js?v=20261222b"></script>
 <script src="video-esercizi.js?v=20261215-curl"></script>
 <script src="nomi-esercizi.js?v=20261210-nomi"></script>
 <script src="allinea-scheda.js?v=20261221"></script>
@@ -4291,8 +4291,8 @@ button,input,textarea,select,a,label,.card-top,.field,.sgrow,[role="button"]{tou
       <button class="btn-accent" id="save">Salva</button>
       <div class="pf-save-status" id="profileSaveStatus" role="status" aria-live="polite"></div>
 
-      ${window.LippolisNatale?.corrente()!=null?`<div class="pf-sec">Tema natalizio</div>
-      <div class="pf-row"><div class="t">Prima neve<small class="pf-hint" style="display:block;margin-top:4px">${natale()?'Fino al 6 gennaio. Poi tornano il tuo colore e il tuo tema.':'Disponibile fino al 6 gennaio.'}</small></div><button type="button" class="tgl${natale()?' on':''}" id="pfNatale" role="switch" aria-checked="${!!natale()}" aria-label="Tema natalizio"></button></div>`:''}
+      ${(window.LippolisNatale?.corrente()!=null||window.LippolisNatale?.dispositivoPT())?`<div class="pf-sec">Tema natalizio</div>
+      <div class="pf-row"><div class="t">Prima neve<small class="pf-hint" style="display:block;margin-top:4px">${window.LippolisNatale.stagione(new Date())==null?'Prova solo per te, fino a stasera. Per i clienti parte da solo il 24 dicembre.':natale()?'Fino al 6 gennaio. Poi tornano il tuo colore e il tuo tema.':'Disponibile fino al 6 gennaio.'}</small></div><button type="button" class="tgl${natale()?' on':''}" id="pfNatale" role="switch" aria-checked="${!!natale()}" aria-label="Tema natalizio"></button></div>`:''}
 
       <div class="pf-sec">Colore</div>
       <div class="col-grid">${ACCENTI.map(a=>`<button class="col${accento===a.id?' on':''}" data-col="${a.id}" title="${a.nome}"><span style="background:${a.hex}"></span></button>`).join('')}</div>
@@ -4350,7 +4350,7 @@ button,input,textarea,select,a,label,.card-top,.field,.sgrow,[role="button"]{tou
     };
     view.querySelectorAll('[data-col]').forEach(b=> b.onclick=()=>{ accento=b.dataset.col; applicaAccento(); saveStateNow(); renderProfilo(); renderNav(); });
     document.querySelectorAll('[data-if]').forEach(b=>b.onclick=()=>{ interfaccia=b.dataset.if; saveStateNow(); renderProfilo(); });
-    const pn=document.getElementById('pfNatale'); if(pn) pn.onclick=()=>{ senzaNatale=natale()?window.LippolisNatale.corrente():null; applicaTema(); saveStateNow(); renderProfilo(); renderNav(); };
+    const pn=document.getElementById('pfNatale'); if(pn) pn.onclick=()=>{ const L=window.LippolisNatale, acceso=!!natale(); if(L.stagione(new Date())==null){ L.provaTema(acceso?null:'1'); if(!acceso) senzaNatale=null; } else { senzaNatale=acceso?L.stagione(new Date()):null; L.provaTema(null); } applicaTema(); saveStateNow(); renderProfilo(); renderNav(); };
     document.getElementById('pfTema').onclick=()=>{ tema = tema==='scuro' ? 'chiaro' : 'scuro'; applicaTema(); saveStateNow(); renderProfilo(); };
     const pfI=document.getElementById('pfInstalla'); if(pfI){ pfI.onclick=()=>apriInstalla(false); pfI.onkeydown=e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); apriInstalla(false); } }; }
     const pv=document.getElementById('pfVol'), pvv=document.getElementById('pfVolV');

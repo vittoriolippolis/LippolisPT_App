@@ -43,3 +43,18 @@ test("colore e tema del cliente restano salvati; si spegne dal Profilo", () => {
   assert.equal(conta(html, /ultimaSeduta, accento, senzaNatale,/g), 2);
   assert.match(html, /id="pfNatale"/);
 });
+
+test("prova dal Profilo: solo sul dispositivo del PT, resta riaprendo l'app e scade il giorno dopo", () => {
+  const vm = require("node:vm"), codice = fs.readFileSync(path.join(www, "natale.js"), "utf8");
+  const mem = {}, localStorage = { getItem: (k) => mem[k] ?? null, setItem: (k, v) => { mem[k] = String(v); }, removeItem: (k) => { delete mem[k]; } };
+  const apri = () => { const window = { location: { search: "" }, localStorage }; vm.runInNewContext(codice, { window, document: {}, URLSearchParams }); return window.LippolisNatale; };
+  const luglio = new Date("2026-07-10T12:00:00");
+  assert.equal(apri().dispositivoPT(), false);
+  mem.lpt_account_salvati = JSON.stringify({ a: { role: "coach" }, b: { role: "athlete" } });
+  assert.equal(apri().dispositivoPT(), true);
+  apri().provaTema("1");
+  assert.equal(apri().corrente(luglio), 2026);
+  mem["lpt-natale-prova"] = JSON.stringify({ v: "1", giorno: "Mon Jan 01 2024" });
+  assert.equal(apri().corrente(luglio), null);
+  assert.equal(mem["lpt-natale-prova"], undefined);
+});
