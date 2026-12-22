@@ -63,3 +63,27 @@ test("la foto del profilo in alto resta intera: il tema colora solo il tondo con
   assert.match(css, /\.topbar \.avatar:not\(\.has-photo\)\{/);
   assert.doesNotMatch(css, /\.avatar\{/);
 });
+
+test("«Riduci movimento» (iPhone): la neve resta visibile, ferma", () => {
+  const blocco = css.slice(css.indexOf("@media (prefers-reduced-motion:reduce)"));
+  assert.doesNotMatch(blocco, /\.nt-neve\{[^}]*display:none/);
+  assert.match(blocco, /\.nt-neve i\{top:var\(--y\)[^}]*!important/);
+});
+
+test("luci con alone: accese solo quelle fatte, identificativi mai doppi tra due scene", () => {
+  assert.equal(conta(N.luci(12, 3), /url\(#nt\d+-[rovg]\)/g), 3);
+  const id = (s) => [...s.matchAll(/radialGradient id="([^"]+)"/g)].map((m) => m[1]), tutti = [...id(N.scena(4, 1)), ...id(N.scena(4, 1)), ...id(N.filo())];
+  assert.equal(new Set(tutti).size, tutti.length);
+  for (const s of [N.scena(5, 2), N.luci(28, 9), N.filo()]) for (const [, x] of s.matchAll(/url\(#([^)]+)\)/g)) assert.ok(id(s).includes(x), x);
+});
+
+test("augurio del giorno", () => {
+  const casi = { "2026-12-22": "Mancano 3 giorni a Natale", "2026-12-24": "Buona Vigilia", "2026-12-25": "Buon Natale", "2026-12-28": "Buone feste", "2027-01-01": "Buon anno", "2027-01-06": "Buona Epifania" };
+  for (const [d, atteso] of Object.entries(casi)) assert.equal(N.augurio(new Date(d + "T12:00:00")), atteso);
+});
+
+test("il pulsante per iniziare si stacca dalla casa", () => {
+  const pulsante = css.match(/\.hero \.hbtn\{[^}]*background:(#\w+)/)[1];
+  assert.ok(!N.scena(4, 1).includes(pulsante));
+  assert.notEqual(pulsante.toLowerCase(), "#0b1822");
+});
