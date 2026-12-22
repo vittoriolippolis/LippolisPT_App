@@ -1,0 +1,45 @@
+// Tema natalizio «Prima neve»: date, finestre, lucine, e nessun effetto fuori periodo.
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const www = path.join(__dirname, "..", "www");
+const N = require(path.join(www, "natale.js"));
+const html = fs.readFileSync(path.join(www, "athlete.html"), "utf8"), css = fs.readFileSync(path.join(www, "natale.css"), "utf8");
+const conta = (s, re) => (s.match(re) || []).length;
+
+test("dal 24 dicembre al 6 gennaio compresi, ogni anno", () => {
+  const casi = [["2026-12-23T23:59:59", null], ["2026-12-24T00:00:00", 2026], ["2026-12-31T23:00:00", 2026], ["2027-01-06T23:59:59", 2026], ["2027-01-07T00:00:00", null], ["2027-12-25T12:00:00", 2027], ["2027-06-10T12:00:00", null]];
+  for (const [d, atteso] of casi) assert.equal(N.stagione(new Date(d)), atteso, d);
+});
+
+test("una finestra per seduta; stella solo a settimana completa", () => {
+  assert.deepEqual([conta(N.scena(4, 3), /nt-fin/g), conta(N.scena(4, 3), /nt-fin on/g), /nt-stella/.test(N.scena(4, 3))], [4, 3, false]);
+  assert.match(N.scena(4, 4), /nt-stella/);
+  assert.match(N.scena(4, 2, true), /nt-fin on nuova/);
+  for (let n = 1; n <= 7; n++) { const s = N.scena(n, 0); assert.equal(conta(s, /class="nt-fin/g), n); assert.doesNotMatch(s, /NaN|undefined/); }
+});
+
+test("una lucina per serie, su più file se sono tante", () => {
+  assert.deepEqual([conta(N.luci(12, 2), /class="nt-luce/g), conta(N.luci(12, 2), /nt-luce on/g)], [12, 2]);
+  assert.equal(conta(N.luci(28, 28), /nt-luce on/g), 28);
+  assert.equal(N.luci(0, 0), "");
+});
+
+test("fiocco del recupero e frase finale", () => {
+  assert.deepEqual(N.rami(100), [1, 1, 1, 1, 1, 1]);
+  assert.ok(N.rami(50).filter((o) => o === 1).length === 3);
+  assert.equal(N.fraseFine(4, 4), "Settimana completa: tutte le luci accese");
+  assert.equal(N.fraseFine(1, 4), "1 seduta su 4: una finestra in più accesa");
+});
+
+test("fuori periodo non cambia niente: regole sotto html[data-natale] o classi nt-", () => {
+  const regole = css.replace(/\/\*[\s\S]*?\*\//g, "").replace(/@keyframes [^{]+\{(?:[^{}]*\{[^}]*\})*\}/g, "").replace(/@media[^{]+\{/g, "");
+  for (const m of regole.matchAll(/([^{}]+)\{[^{}]*\}/g)) for (const sel of m[1].split(/,(?![^(]*\))/)) assert.match(sel.trim(), /^(html\[data-natale\]|\.nt-)/);
+});
+
+test("colore e tema del cliente restano salvati; si spegne dal Profilo", () => {
+  assert.match(html, /colore\(scelto, ACCOUNT_UID/);
+  assert.equal(conta(html, /ultimaSeduta, accento, senzaNatale,/g), 2);
+  assert.match(html, /id="pfNatale"/);
+});
