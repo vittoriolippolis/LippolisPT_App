@@ -1,6 +1,6 @@
 /* Tema natalizio «Prima neve»: attivo da solo dal 24 dicembre al 6 gennaio, ogni anno.
  * Ogni seduta conclusa accende una finestra della palestra, ogni serie una lucina.
- * Per provarlo fuori periodo: ?natale=1 nell'indirizzo (vale finché si chiude la scheda del browser), ?natale=0 per spegnerlo.
+ * Prova fuori periodo, valida fino a fine giornata: Profilo (solo sul dispositivo del PT) oppure ?natale=1 nell'indirizzo (?natale=0 spegne).
  * Script classico: le funzioni pure servono anche ai test. L'aspetto è in natale.css.
  */
 (function (root, factory) {
@@ -20,13 +20,27 @@
     if (m === 0 && g <= 6) return data.getFullYear() - 1;
     return null;
   }
+  // Prova fuori periodo: dal link (?natale=1 / ?natale=0) o dal Profilo del PT. Resta sul dispositivo e scade a fine giornata.
+  const oggi = () => new Date().toDateString();
   let prova = null;
+  function provaTema(v) {
+    prova = v;
+    try { v == null ? win.localStorage.removeItem(PROVA) : win.localStorage.setItem(PROVA, JSON.stringify({ v, giorno: oggi() })); } catch (e) {}
+  }
   if (win) {
     try {
       const q = new URLSearchParams(win.location.search).get("natale");
-      if (q === "1" || q === "0") win.sessionStorage.setItem(PROVA, q);
-      prova = win.sessionStorage.getItem(PROVA);
+      if (q === "1" || q === "0") provaTema(q);
+      else {
+        const x = JSON.parse(win.localStorage.getItem(PROVA) || "null");
+        if (x && x.giorno === oggi()) prova = x.v; else if (x) provaTema(null);
+      }
     } catch (e) {}
+  }
+  // Il PT che è anche cliente di sé stesso: sul dispositivo c'è un accesso salvato da Personal Trainer.
+  function dispositivoPT() {
+    try { return Object.values(JSON.parse(win.localStorage.getItem("lpt_account_salvati") || "{}")).some((x) => x && x.role === "coach"); }
+    catch (e) { return false; }
   }
   // Stagione visibile adesso: null se il tema non c'è (o è spento con la prova).
   function corrente(data) {
@@ -95,5 +109,5 @@
     phone.prepend(el);
   }
 
-  return { ACCENTO, BARRA, stagione, corrente, scena, luci, FIOCCO, rami, fraseFine, nevica };
+  return { provaTema, dispositivoPT, ACCENTO, BARRA, stagione, corrente, scena, luci, FIOCCO, rami, fraseFine, nevica };
 });
