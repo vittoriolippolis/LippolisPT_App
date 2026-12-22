@@ -53,6 +53,16 @@ test("i video R2 si trovano per nome, senza badare a maiuscole e spazi", () => {
   for (const nome of ["Peck Back al macchinario", "Peck back", "Peck back gomiti alti"]) assert.equal(w.videoPerNome(nome), r2 + "peck-back.mp4", nome);
   assert.equal(w.videoPerNome("Peck back presa neutra"), null);
   for (const nome of ["Lateral raise machine", "Alzate Laterali al macchinario", "Alzate Laterali al Macchinario con Braccia Piegate", "Alzate Laterali al Macchinario con Braccia Distese"]) assert.equal(w.videoPerNome(nome), r2 + "lateral-raise-machine.mp4", nome);
+  const nuovi = {
+    "push-down-con-barra": ["Push Down con Barra", "Push Down Barra"],
+    "french-press-manubri-panca-inclinata": ["French Press su Panca Inclinata con Manubri", "French Press con Manubri su Panca Inclinata"],
+    "rear-delts": ["Rear Delts"],
+    "low-row-presa-prona": ["Low Row Presa Prona", "Rowing Machine", "Rowing Presa Prona", "Low Row Machine Presa Larga"],
+    "rematore-t-bar-macchinario": ["Rematore al Macchinario T-Bar", "Rematore T-Bar", "T-Bar", "Tbar"],
+    "high-row": ["High Row", "High Row Machine", "High Row al Macchinario"],
+  };
+  for (const [file, nomi] of Object.entries(nuovi)) for (const nome of nomi) assert.equal(w.videoPerNome(nome.toLowerCase()), r2 + file + ".mp4", nome);
+  for (const nome of ["Delts machine", "Push Down con corda", "Push down seduto", "French Press manubri", "French press con bilanciere EZ su panca inclinata", "Low Row Presa Neutra", "Low Row Singolo Presa Prona", "Vertical Row Machine", "Rematore al Macchinario T-Bar con Presa Neutra", "Rematore T-Bar Singolo", "Pull Down Singolo al Macchinario", "Lat Machine Singola", "iliac pulldown"]) assert.equal(w.videoPerNome(nome), null, nome);
   for (const nome of ["Adductor machine", "Adduttori macchinario", "Adduttori"]) assert.equal(w.videoPerNome(nome), r2 + "adductor-machine.mp4", nome);
   for (const nome of ["Hyperextension", "Hyperextension machine", "Hyperextension con disco"]) assert.equal(w.videoPerNome(nome), r2 + "hyperextension.mp4", nome);
   assert.equal(w.videoPerNome(""), null);
