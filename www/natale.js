@@ -1,4 +1,4 @@
-/* Tema natalizio «Prima neve»: attivo da solo dal 24 dicembre al 6 gennaio, ogni anno.
+/* Tema natalizio «Prima neve»: attivo da solo dal 24 dicembre (nel 2026 dal 22) al 6 gennaio, ogni anno.
  * Ogni seduta conclusa accende una finestra della palestra, ogni serie una lucina.
  * Prova fuori periodo, valida fino a fine giornata: Profilo (solo sul dispositivo del PT) oppure ?natale=1 nell'indirizzo (?natale=0 spegne).
  * Script classico: le funzioni pure servono anche ai test. L'aspetto è in natale.css.
@@ -16,7 +16,7 @@
   // Anno della stagione in corso (6 gennaio 2027 → 2026), null fuori periodo.
   function stagione(data) {
     const m = data.getMonth(), g = data.getDate();
-    if (m === 11 && g >= 24) return data.getFullYear();
+    if (m === 11 && g >= (data.getFullYear() === 2026 ? 22 : 24)) return data.getFullYear(); // nel 2026 parte il 22, scelta di Vittorio
     if (m === 0 && g <= 6) return data.getFullYear() - 1;
     return null;
   }

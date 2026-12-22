@@ -8,8 +8,8 @@ const N = require(path.join(www, "natale.js"));
 const html = fs.readFileSync(path.join(www, "athlete.html"), "utf8"), css = fs.readFileSync(path.join(www, "natale.css"), "utf8");
 const conta = (s, re) => (s.match(re) || []).length;
 
-test("dal 24 dicembre al 6 gennaio compresi, ogni anno", () => {
-  const casi = [["2026-12-23T23:59:59", null], ["2026-12-24T00:00:00", 2026], ["2026-12-31T23:00:00", 2026], ["2027-01-06T23:59:59", 2026], ["2027-01-07T00:00:00", null], ["2027-12-25T12:00:00", 2027], ["2027-06-10T12:00:00", null]];
+test("dal 24 dicembre (nel 2026 dal 22) al 6 gennaio compresi, ogni anno", () => {
+  const casi = [["2026-12-21T23:59:59", null], ["2026-12-22T00:00:00", 2026], ["2027-12-23T23:59:59", null], ["2026-12-24T00:00:00", 2026], ["2026-12-31T23:00:00", 2026], ["2027-01-06T23:59:59", 2026], ["2027-01-07T00:00:00", null], ["2027-12-25T12:00:00", 2027], ["2027-06-10T12:00:00", null]];
   for (const [d, atteso] of casi) assert.equal(N.stagione(new Date(d)), atteso, d);
 });
 
