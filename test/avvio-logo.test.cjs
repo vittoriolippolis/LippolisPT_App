@@ -34,7 +34,7 @@ test("pagine collegate, colore salvato solo con un account noto, manifest senza 
     assert.match(html, /<body>\r?\n<script src="avvio\.js\?v=[^"]+"><\/script>/);
     assert.doesNotMatch(html, /<rect x="5\.5" y="7" width="3" height="10"/);
   }
-  assert.match(read("www/athlete.html"), /LippolisAvvio\?\.colore\(a, ACCOUNT_UID!=='anonymous'\)/);
+  assert.match(read("www/athlete.html"), /LippolisAvvio\?\.colore\(scelto, ACCOUNT_UID!=='anonymous'\)/);
   assert.match(read("www/coach.html"), /LippolisAvvio\?\.colore\(hex, true\)/);
   const m = JSON.parse(read("www/manifest.webmanifest"));
   assert.equal(m.background_color, "#12C7A2");

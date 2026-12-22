@@ -1142,6 +1142,7 @@ button,input,textarea,select,a,label,.card-top,.field,.sgrow,[role="button"]{tou
 </style>
 <style>.set-prescription{display:block;margin-top:3px;color:var(--muted);font-size:11px;font-weight:600;line-height:1.25;white-space:normal}</style>
 <link rel="stylesheet" href="chat.css?v=20261121-account">
+<link rel="stylesheet" href="natale.css?v=20261222">
 </head>
 <body>
 <script src="avvio.js?v=20261221-logo"></script>
@@ -1190,6 +1191,7 @@ button,input,textarea,select,a,label,.card-top,.field,.sgrow,[role="button"]{tou
   </div>
 
 
+<script src="natale.js?v=20261222"></script>
 <script src="video-esercizi.js?v=20261215-curl"></script>
 <script src="nomi-esercizi.js?v=20261210-nomi"></script>
 <script src="allinea-scheda.js?v=20261221"></script>
@@ -1430,8 +1432,13 @@ button,input,textarea,select,a,label,.card-top,.field,.sgrow,[role="button"]{tou
     return '#'+f(0)+f(8)+f(4);
   }
   // Dal colore scelto ricavo la variante chiara, quella leggibile sul fondo e il colore del testo sopra.
+  // Tema natalizio (natale.js): nel periodo copre colore e tema scelti dal cliente, che restano salvati e poi tornano.
+  // senzaNatale = stagione in cui il cliente l'ha spento dal Profilo.
+  let senzaNatale=null;
+  function natale(){ const s=window.LippolisNatale?.corrente()??null; return s!=null&&s!==senzaNatale?window.LippolisNatale:null; }
+  function temaVisto(){ return natale()?'scuro':tema; }
   function applicaAccento(){
-    const a=(ACCENTI.find(x=>x.id===accento)||ACCENTI[0]).hex;
+    const N=natale(), scelto=(ACCENTI.find(x=>x.id===accento)||ACCENTI[0]).hex, a=N?N.ACCENTO:scelto, tema=temaVisto();
     const [r,g,b]=hex2rgb(a), [h,sa,l]=rgb2hsl(r,g,b);
     const lumRel=(rr,gg,bb)=>{ const f=c=>{ c/=255; return c<=0.03928 ? c/12.92 : Math.pow((c+0.055)/1.055, 2.4); };
       return 0.2126*f(rr)+0.7152*f(gg)+0.0722*f(bb); };
@@ -1439,7 +1446,7 @@ button,input,textarea,select,a,label,.card-top,.field,.sgrow,[role="button"]{tou
     const Lacc=lumRel(r,g,b);
     const st=document.documentElement.style;
     st.setProperty('--accent', a);
-    window.LippolisAvvio?.colore(a, ACCOUNT_UID!=='anonymous');   // logo e schermata di avvio seguono il colore
+    window.LippolisAvvio?.colore(scelto, ACCOUNT_UID!=='anonymous');   // logo e schermata di avvio seguono il colore
     st.setProperty('--accent-rgb', r+','+g+','+b);
     st.setProperty('--accent-2', hsl2hex(h, sa, Math.min(0.82, l+0.08)));
     st.setProperty('--accent-dark', hsl2hex(h, sa, Math.max(0.16, l-0.16)));
@@ -1450,7 +1457,7 @@ button,input,textarea,select,a,label,.card-top,.field,.sgrow,[role="button"]{tou
     // Testo sopra l'accento: sceglie fra scuro e bianco quello che si legge meglio davvero
     const scuro=hsl2hex(h, Math.min(1,sa), 0.12), [sr,sg,sb]=hex2rgb(scuro);
     const vinceScuro = contrasto(Lacc, lumRel(sr,sg,sb)) >= contrasto(Lacc, 1);
-    st.setProperty('--on-accent', accento==='lippolis' ? '#04231B' : (vinceScuro ? scuro : '#FFFFFF'));
+    st.setProperty('--on-accent', accento==='lippolis'&&!N ? '#04231B' : (vinceScuro ? scuro : '#FFFFFF'));
   }
   let plicheSex='M', plicheAge=30;
   let plicheVals={petto:0, ascellare:0, tricipite:0, sottoscapolare:0, addome:0, soprailiaca:0, coscia:0};
@@ -2267,13 +2274,16 @@ button,input,textarea,select,a,label,.card-top,.field,.sgrow,[role="button"]{tou
     const day=giorni[next];
     const title=PROGRAMMA.nome||'La tua scheda';
     const context=[title,'Settimana '+(week.n??activeWeek+1),rangeSett(week)].filter(Boolean).join(' · ');
+    const N=natale(), scena=N&&giorni.length?N.scena(giorni.length,giorni.length-unfinished.length):'';
+    const corto=N&&day&&(titoloGiorno(day.titolo)||`Allenamento ${next+1}`).length<=9?' corto':'';
     const hero=day
-      ?`<section class="hero" aria-labelledby="nextWorkoutTitle">
+      ?`<section class="hero${corto}" aria-labelledby="nextWorkoutTitle">
           <span class="hbig" aria-hidden="true">${I.dumbbell}</span>
           <h2 class="htitle" id="nextWorkoutTitle">${esc(titoloGiorno(day.titolo)||`Allenamento ${next+1}`)}</h2>
-          <p class="hmeta">${esc(dayMeta(day))}</p>
+          <p class="hmeta">${corto?dayMeta(day).split(' · ').map(esc).join('<br>'):esc(dayMeta(day))}</p>${scena}
           <button type="button" class="hbtn" id="startWorkout">${I.play} ${dayStarted(next)?'Riprendi allenamento':'Inizia allenamento'}</button>
         </section>`
+      :scena?`<section class="hero completa"><h2 class="htitle">Settimana completata</h2><p class="hmeta">Tutte le luci accese. Apri la settimana qui sotto per rivedere gli allenamenti.</p>${scena}</section>`
       :`<section class="program-panel"><h2 class="program-title">${giorni.length?'Settimana completata':'Nessuna seduta questa settimana'}</h2>${giorni.length?'<div class="program-empty">Apri la settimana qui sotto per rivedere gli allenamenti.</div>':''}</section>`;
     const nascita=mancaNascita()?`<button type="button" class="nascita-card" id="nascitaCard"><span class="nc-i">${I.user}</span><span class="nc-t"><b>Aggiungi la tua data di nascita</b><small>Ti basta un attimo: tocca qui per inserirla nel Profilo.</small></span><span class="nc-go">${I.chevR}</span></button>`:'';
     const valuta=valutazioneDaFare()?`<button type="button" class="nascita-card valuta" id="valutaCard"><span class="nc-i">${I.doc}</span><span class="nc-t"><b>Valuta la scheda appena terminata</b><small>3 minuti: le risposte servono al coach per la prossima scheda.</small></span><span class="nc-go">${I.chevR}</span></button>`:'';
@@ -2305,14 +2315,25 @@ button,input,textarea,select,a,label,.card-top,.field,.sgrow,[role="button"]{tou
     view.innerHTML=`
       <div class="dhead"><button type="button" class="back" id="wback" aria-label="Torna alla scheda">${I.chevL}</button><h2 id="dayTitle"></h2></div>
       <div class="progmeta" id="dayMeta"></div>
-      <div class="progwrap"><div class="barrow"><span>Completamento</span><span><b id="doneN">0</b> / <span id="totN">6</span></span></div><div class="bar"><i id="barFill"></i></div></div>
+      <div class="progwrap"><div class="barrow"><span>Completamento</span><span><b id="doneN">0</b> / <span id="totN">6</span></span></div><div class="bar"><i id="barFill"></i></div>${natale()?'<div class="nt-luci" id="ntLuci"></div>':''}</div>
       <div id="list"></div>
       <div class="session-action"><div class="slide-confirm" id="finishWorkout" role="button" tabindex="0" aria-label="Concludi allenamento: scorri verso destra o premi Invio"><span class="sc-fill"></span><span class="sc-label">Scorri per concludere</span><span class="sc-knob">${I.check}</span></div></div>`;
     document.getElementById('wback').onclick=backFromWorkout;
     montaScorriConferma(document.getElementById('finishWorkout'),()=>concludiSessione(giornoCorr));
     wkRefresh();
   }
-  function updateProgress(){ const tot=giorni[giornoCorr].esercizi.length, d=countDone(giornoCorr); const dn=document.getElementById('doneN'), tn=document.getElementById('totN'), bf=document.getElementById('barFill'), ep=document.getElementById('exerciseProgress'); if(dn)dn.textContent=d; if(tn)tn.textContent=tot; if(bf)bf.style.width=(tot?d/tot*100:0)+'%'; if(ep)ep.textContent=d+'/'+tot+' esercizi'; }
+  // Serie concluse della giornata; negli unilaterali la serie vale quando ci sono tutti e due i lati.
+  function contaSerie(day){
+    let tot=0, fatte=0;
+    giorni[day].esercizi.forEach((ex,idx)=>{
+      const st=exState(day,idx,nSlot(ex)), n=slotCount(ex,st), lati=isUnilat(ex)?2:1, serie=Math.max(1,Math.ceil(n/lati)); tot+=serie;
+      if(isDone(ex,st)){ fatte+=serie; return; }
+      for(let k=0;k<n;k+=lati) if(Array.from({length:Math.min(lati,n-k)},(_,j)=>k+j).every(i=>st.sets[i]&&leggiSerie(ex,st.sets[i],i))) fatte++;
+    });
+    return {tot,fatte};
+  }
+  function updateProgress(){ const luci=document.getElementById('ntLuci'); if(luci&&natale()){ const c=contaSerie(giornoCorr); luci.innerHTML=natale().luci(c.tot,c.fatte); }
+    const tot=giorni[giornoCorr].esercizi.length, d=countDone(giornoCorr); const dn=document.getElementById('doneN'), tn=document.getElementById('totN'), bf=document.getElementById('barFill'), ep=document.getElementById('exerciseProgress'); if(dn)dn.textContent=d; if(tn)tn.textContent=tot; if(bf)bf.style.width=(tot?d/tot*100:0)+'%'; if(ep)ep.textContent=d+'/'+tot+' esercizi'; }
   function renderDays(){ const el=document.getElementById('days'); if(!el)return; el.innerHTML=''; giorni.forEach((g,i)=>{ const fatti=countDone(i),tutti=g.esercizi.length; const d=document.createElement('div'); d.className='day'+(i===giornoCorr?' active':'')+(fatti===tutti&&tutti>0?' done-dot':''); d.innerHTML=`<div class="dn">${g.dn}</div><div class="dt">${g.dt}</div>`; d.onclick=()=>{giornoCorr=i; wkRefresh();}; el.appendChild(d); }); }
   function wkRefresh(){
     const g=giorni[giornoCorr];
@@ -3264,10 +3285,12 @@ button,input,textarea,select,a,label,.card-top,.field,.sgrow,[role="button"]{tou
     const titolo=diff!=null&&diff>0?'Più forte della volta scorsa':rec.length?'Nuovo record!':'Allenamento completato';
     const ov=document.createElement('div'); ov.className='riepilogo festa'; ov.setAttribute('role','dialog'); ov.setAttribute('aria-modal','true'); ov.setAttribute('aria-labelledby','riepTitolo');
     const coriandoli=Array.from({length:26},(_,i)=>`<i style="left:${(i*37)%100}%;animation-delay:${(i%9)*90}ms;animation-duration:${1600+(i%5)*260}ms;--r:${(i*47)%360}deg"></i>`).join('');
+    const N=natale(), sett=senzaScheda()?-1:PROGRAMMA.settimane.findIndex(w=>w.n===sessione.settimana), previste=PROGRAMMA?.settimane?.[sett]?.giorni||[];
+    const concluse=N&&previste.length?previste.filter((_,i)=>giornoFatto(i,sett)).length:0;
     ov.innerHTML=`<div class="festa-cor" aria-hidden="true">${coriandoli}</div><div class="riep-card festa-card">
-      <div class="festa-anello" aria-hidden="true"><svg viewBox="0 0 120 120"><circle class="fa-bg" cx="60" cy="60" r="52"/><circle class="fa-v" cx="60" cy="60" r="52" pathLength="1" style="--k:${Math.min(1,fatti/Math.max(1,tot)).toFixed(3)}"/></svg><span>${I.check}</span></div>
+      ${concluse?N.scena(previste.length,concluse,true):`<div class="festa-anello" aria-hidden="true"><svg viewBox="0 0 120 120"><circle class="fa-bg" cx="60" cy="60" r="52"/><circle class="fa-v" cx="60" cy="60" r="52" pathLength="1" style="--k:${Math.min(1,fatti/Math.max(1,tot)).toFixed(3)}"/></svg><span>${I.check}</span></div>`}
       <p class="festa-sopra">${esc(nome?nome+', ':'')}${esc(titoloGiorno(sessione.titolo))}</p>
-      <h2 id="riepTitolo">${titolo}</h2>
+      <h2 id="riepTitolo">${titolo}</h2>${concluse?`<p class="nt-frase">${esc(N.fraseFine(concluse,previste.length))}</p>`:''}
       ${volume?`<div class="festa-vol"><span class="fv-n" data-conta="${volume}">0</span><span class="fv-u">kg sollevati</span></div><p class="festa-par">${esc(paragoneVolume(volume))}</p>`:''}
       ${diff!=null?`<div class="festa-diff ${diff>=0?'su':'giu'}">${diff>=0?'+':''}${diff}% di volume rispetto alla volta scorsa</div>`:''}
       ${rec.length?`<div class="festa-rec">${rec.slice(0,3).map(r=>`<div><span>${I.spark}</span><b>${esc(r.nome)}</b><em>${fmtKgIt(r.kg)} kg</em><small>prima ${fmtKgIt(r.prima)} kg</small></div>`).join('')}${rec.length>3?`<p class="festa-altri">e altri ${rec.length-3} record personali</p>`:''}</div>`:''}
@@ -3487,7 +3510,7 @@ button,input,textarea,select,a,label,.card-top,.field,.sgrow,[role="button"]{tou
       bar.dataset.forma=forma; bar.dataset.play='';
       bar.innerHTML=`
       <div class="tb-main">
-        <svg class="tb-ring" viewBox="0 0 40 40" aria-hidden="true"><circle class="tb-ring-bg" cx="20" cy="20" r="17"/><circle class="tb-ring-v" cx="20" cy="20" r="17" pathLength="1"/></svg>
+        <svg class="tb-ring" viewBox="0 0 40 40" aria-hidden="true"><circle class="tb-ring-bg" cx="20" cy="20" r="17"/><circle class="tb-ring-v" cx="20" cy="20" r="17" pathLength="1"/></svg>${natale()&&!tmr.finished?natale().FIOCCO:''}
         <div class="tb-info"><div class="tb-label"></div><div class="tb-time"></div></div>
         <div class="tb-ctrls">
           ${tmr.finished?'':`<button type="button" class="tb-b" id="tbMinus" aria-label="Togli 15 secondi">−15s</button><button type="button" class="tb-b" id="tbPlus" aria-label="Aggiungi 15 secondi">+15s</button>`}
@@ -3506,6 +3529,7 @@ button,input,textarea,select,a,label,.card-top,.field,.sgrow,[role="button"]{tou
     if(lb.textContent!==label) lb.textContent=label;
     if(tm.textContent!==tempo) tm.textContent=tempo;
     bar.querySelector('.tb-ring-v').style.strokeDashoffset=tmr.total?(1-pct/100).toFixed(4):1;
+    const fiocco=bar.querySelectorAll('.nt-fiocco g'); if(fiocco.length) window.LippolisNatale.rami(pct).forEach((o,i)=>{ fiocco[i].style.opacity=o; });
     bar.querySelector('.tb-fill').style.width=pct+'%';
     const tg=bar.querySelector('#tbToggle'), play=tmr.running?'pausa':'avvia';
     if(tg && bar.dataset.play!==play){ bar.dataset.play=play; tg.innerHTML=tmr.running?I.pause:I.play; tg.setAttribute('aria-label',tmr.running?'Metti in pausa':'Riprendi'); }
@@ -4133,11 +4157,16 @@ button,input,textarea,select,a,label,.card-top,.field,.sgrow,[role="button"]{tou
   }
 
   // ====== PROFILO ======
+  // App lasciata aperta a cavallo del 24 dicembre o del 6 gennaio: al ritorno il tema si aggiorna da solo.
+  document.addEventListener('visibilitychange',()=>{ if(document.hidden||document.documentElement.hasAttribute('data-natale')===!!natale()) return; applicaTema(); if(workoutView!=='detail') renderView(); });
   function applicaTema(){
+    const N=natale(), tema=temaVisto();
     document.documentElement.setAttribute('data-tema', tema);
+    document.documentElement.toggleAttribute('data-natale', !!N);
+    window.LippolisNatale?.nevica(document.querySelector('.phone'), !!N);
     applicaAccento();
     const m=document.querySelector('meta[name="theme-color"]');
-    if(m) m.setAttribute('content', tema==='scuro' ? '#1B1D20' : '#E1E2E3');
+    if(m) m.setAttribute('content', N ? N.BARRA : tema==='scuro' ? '#1B1D20' : '#E1E2E3');
   }
   function iniziali(){ const n=(profilo.nome||'').trim(), c=(profilo.cognome||'').trim(); return ((n[0]||'')+(c[0]||'')).toUpperCase() || 'LP'; }
   function aggiornaAvatar(){
@@ -4262,6 +4291,9 @@ button,input,textarea,select,a,label,.card-top,.field,.sgrow,[role="button"]{tou
       <button class="btn-accent" id="save">Salva</button>
       <div class="pf-save-status" id="profileSaveStatus" role="status" aria-live="polite"></div>
 
+      ${window.LippolisNatale?.corrente()!=null?`<div class="pf-sec">Tema natalizio</div>
+      <div class="pf-row"><div class="t">Prima neve<small class="pf-hint" style="display:block;margin-top:4px">${natale()?'Fino al 6 gennaio. Poi tornano il tuo colore e il tuo tema.':'Disponibile fino al 6 gennaio.'}</small></div><button type="button" class="tgl${natale()?' on':''}" id="pfNatale" role="switch" aria-checked="${!!natale()}" aria-label="Tema natalizio"></button></div>`:''}
+
       <div class="pf-sec">Colore</div>
       <div class="col-grid">${ACCENTI.map(a=>`<button class="col${accento===a.id?' on':''}" data-col="${a.id}" title="${a.nome}"><span style="background:${a.hex}"></span></button>`).join('')}</div>
       <div class="col-nome">${(ACCENTI.find(a=>a.id===accento)||ACCENTI[0]).nome}</div>
@@ -4271,7 +4303,7 @@ button,input,textarea,select,a,label,.card-top,.field,.sgrow,[role="button"]{tou
       <div class="vol-row"><div class="dial" id="pfVol" role="slider" tabindex="0" aria-label="Volume del timer" aria-valuemin="10" aria-valuemax="100" aria-valuenow="${volTimer}"><svg viewBox="0 0 100 100" aria-hidden="true"><path class="dial-bg" pathLength="1" d="M 21.7 78.3 A 40 40 0 1 1 78.3 78.3"/><path class="dial-v" pathLength="1" d="M 21.7 78.3 A 40 40 0 1 1 78.3 78.3"/><circle class="dial-knob" r="6"/></svg><span class="vol-v" id="pfVolV">${volTimer}%</span></div><p class="dial-help">Ruota la manopola o usa le frecce</p><button class="vol-prova" id="pfVolProva">Prova</button></div>
 
       <div class="pf-sec">Aspetto della scheda</div>
-      <div class="if-grid" role="radiogroup" aria-label="Aspetto della scheda">${INTERFACCE.map(x=>`<button type="button" class="if-opt${interfaccia===x.id?' on':''}" role="radio" aria-checked="${interfaccia===x.id}" data-if="${x.id}"><img src="${x.img}-${tema}.jpg" alt="Anteprima: ${esc(x.nome)}" loading="lazy"><b>${esc(x.nome)}</b><small>${esc(x.desc)}</small>${interfaccia===x.id?'<span class="if-sel">In uso</span>':''}</button>`).join('')}</div>
+      <div class="if-grid" role="radiogroup" aria-label="Aspetto della scheda">${INTERFACCE.map(x=>`<button type="button" class="if-opt${interfaccia===x.id?' on':''}" role="radio" aria-checked="${interfaccia===x.id}" data-if="${x.id}"><img src="${x.img}-${temaVisto()}.jpg" alt="Anteprima: ${esc(x.nome)}" loading="lazy"><b>${esc(x.nome)}</b><small>${esc(x.desc)}</small>${interfaccia===x.id?'<span class="if-sel">In uso</span>':''}</button>`).join('')}</div>
 
       <div class="pf-sec">Impostazioni</div>
       <div class="pf-row"><div class="t">Tema scuro</div><button class="tgl${tema==='scuro'?' on':''}" id="pfTema"></button></div>
@@ -4318,6 +4350,7 @@ button,input,textarea,select,a,label,.card-top,.field,.sgrow,[role="button"]{tou
     };
     view.querySelectorAll('[data-col]').forEach(b=> b.onclick=()=>{ accento=b.dataset.col; applicaAccento(); saveStateNow(); renderProfilo(); renderNav(); });
     document.querySelectorAll('[data-if]').forEach(b=>b.onclick=()=>{ interfaccia=b.dataset.if; saveStateNow(); renderProfilo(); });
+    const pn=document.getElementById('pfNatale'); if(pn) pn.onclick=()=>{ senzaNatale=natale()?window.LippolisNatale.corrente():null; applicaTema(); saveStateNow(); renderProfilo(); renderNav(); };
     document.getElementById('pfTema').onclick=()=>{ tema = tema==='scuro' ? 'chiaro' : 'scuro'; applicaTema(); saveStateNow(); renderProfilo(); };
     const pfI=document.getElementById('pfInstalla'); if(pfI){ pfI.onclick=()=>apriInstalla(false); pfI.onkeydown=e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); apriInstalla(false); } }; }
     const pv=document.getElementById('pfVol'), pvv=document.getElementById('pfVolV');
@@ -4335,7 +4368,7 @@ button,input,textarea,select,a,label,.card-top,.field,.sgrow,[role="button"]{tou
 
   // ====== STATO DELL’ATLETA ======
   function snapshot(){
-    return { v:1, app:'lippolis-pt-atleta', esportato:Date.now(), bia:biaRecords, PROGRAMMA, versioneSchedaLocale, statoSett, noteSessione, sessioni, profilo, abitudini, giornate, pesi, thread, diario, differite, tema, interfaccia, ultimaSeduta, accento,
+    return { v:1, app:'lippolis-pt-atleta', esportato:Date.now(), bia:biaRecords, PROGRAMMA, versioneSchedaLocale, statoSett, noteSessione, sessioni, profilo, abitudini, giornate, pesi, thread, diario, differite, tema, interfaccia, ultimaSeduta, accento, senzaNatale,
       progressi, plicheVals, plicheSex, plicheAge, metriche: metriche.map(m=>({nome:m.nome, dati:m.dati})), seqIdx, giornoCorr, volTimer };
   }
 
@@ -4368,7 +4401,7 @@ button,input,textarea,select,a,label,.card-top,.field,.sgrow,[role="button"]{tou
     clearTimeout(_saveT); _saveT=null;
     try{
       const _txt=JSON.stringify({
-        v:1, salvato:Date.now(), PROGRAMMA, versioneSchedaLocale, statoSett, noteSessione, sessioni, profilo, tema, interfaccia, ultimaSeduta, accento, abitudini, giornate, pesi, thread, diario, differite, bia:biaRecords, progressi, plicheVals, plicheSex, plicheAge,
+        v:1, salvato:Date.now(), PROGRAMMA, versioneSchedaLocale, statoSett, noteSessione, sessioni, profilo, tema, interfaccia, ultimaSeduta, accento, senzaNatale, abitudini, giornate, pesi, thread, diario, differite, bia:biaRecords, progressi, plicheVals, plicheSex, plicheAge,
         metriche: metriche.map(m=>({nome:m.nome, dati:m.dati})), seqIdx, giornoCorr, volTimer
       });
       scriviCopiaNativa(_txt);
@@ -4436,6 +4469,7 @@ button,input,textarea,select,a,label,.card-top,.field,.sgrow,[role="button"]{tou
       if(INTERFACCE.some(x=>x.id===d.interfaccia)) interfaccia=d.interfaccia;
       if(d.ultimaSeduta&&Number.isInteger(d.ultimaSeduta.w)&&Number.isInteger(d.ultimaSeduta.i)) ultimaSeduta={w:d.ultimaSeduta.w,i:d.ultimaSeduta.i,v:d.ultimaSeduta.v??null};
       if(typeof d.volTimer==='number' && d.volTimer>=10 && d.volTimer<=100) volTimer=d.volTimer;
+      if('senzaNatale' in d) senzaNatale = Number.isInteger(d.senzaNatale) ? d.senzaNatale : null;
       if(d.accento) accento = ACCENTI.some(a=>a.id===d.accento) ? d.accento : 'lippolis';
       if(Array.isArray(d.abitudini) && d.abitudini.length) abitudini=d.abitudini;
       abitudini.forEach(a=>{ if(a.id==='acqua' && /litri/i.test(a.nome)) a.nome='Acqua a target'; });

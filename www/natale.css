@@ -1,0 +1,62 @@
+/* Tema natalizio «Prima neve». Tutto sotto html[data-natale]: fuori periodo non cambia niente. Vedi natale.js. */
+html[data-natale]{
+  --bg:#060E14; --device:#0B1822; --surface:#152734; --surface2:#0F1F2A;
+  --line:#35505F; --line-soft:#2B414F; --text:#EDF4F6; --muted:#A5B7C0; --muted2:#8FA3AD;
+  --nt-luce:#FFC85C; --nt-neve:#F4FAFB; --nt-notte:#0B1822;
+  --nt-coltre:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 358 20' preserveAspectRatio='none'%3E%3Cpath d='M7 8Q179 -4 351 8q6 4 0 8q-14 5 -30 0q-18 6 -40 1q-14 4 -34 0q-20 6 -44 0q-16 4 -36 0q-22 6 -42 0q-18 5 -40 0q-20 5 -38 0q-20 4 -40 -1q-6 -4 0 -8Z' fill='%23F4FAFB'/%3E%3C/svg%3E");
+}
+html[data-natale] .phone{isolation:isolate;}
+html[data-natale] .logo{--logo-l:#fff; --logo-p:#8FE0EC; background:#1D3646;}
+html[data-natale] .topbar .avatar{background:var(--nt-neve); color:var(--nt-notte);}
+
+/* neve */
+.nt-neve{position:absolute; inset:0; z-index:-1; overflow:hidden; pointer-events:none;}
+.nt-neve i{position:absolute; top:-10px; width:var(--g); height:var(--g); border-radius:50%; background:#fff; opacity:var(--o); animation:nt-cade var(--d) linear var(--r) infinite;}
+@keyframes nt-cade{to{transform:translate(18px,105vh);}}
+
+/* allenamento di oggi */
+html[data-natale] .hero{background:#16303F; color:#fff; padding:20px 0 0; max-width:560px;}
+html[data-natale] .hero .htitle{padding:0 20px;}
+html[data-natale] .hero .hmeta{padding:0 20px; color:#D2E0E6; opacity:1; font-weight:500;}
+html[data-natale] .hero .nt-scena{display:block; width:100%; margin-top:6px;}
+html[data-natale] .hero.corto .hmeta{line-height:1.5;}
+html[data-natale] .hero.corto .nt-scena{margin-top:-78px;}
+html[data-natale] .hero .hbtn{position:relative; width:calc(100% - 32px); min-width:0; margin:-22px 16px 16px; background:var(--nt-notte);}
+html[data-natale] .hero::after{content:""; position:absolute; left:0; right:0; bottom:0; height:62px; background:var(--nt-neve); z-index:0;}
+html[data-natale] .hero.completa{padding-bottom:0;} html[data-natale] .hero.completa::after{display:none;}
+
+/* neve sul bordo delle card */
+html[data-natale] .program-weeks .upcard:first-child,html[data-natale] .card.open{position:relative;}
+html[data-natale] .program-weeks{padding-top:6px;}
+html[data-natale] .card.open{margin-top:16px;}
+html[data-natale] .program-weeks .upcard:first-child::before,html[data-natale] .card.open::before{content:""; position:absolute; left:4px; right:4px; top:-13px; height:20px; background:var(--nt-coltre) center/100% 100% no-repeat; pointer-events:none;}
+
+/* luce dorata = fatto */
+html[data-natale] .ur-v{stroke:var(--nt-luce);}
+html[data-natale] .upcard.done .ur-n,html[data-natale] .upcard.done .ur-n svg{color:var(--nt-luce);}
+html[data-natale] .card.done{border-color:var(--nt-luce); background:color-mix(in srgb,var(--nt-luce) 9%,var(--surface));}
+html[data-natale] .card.done .chk,html[data-natale] .program-day.done .pd-index{background:var(--nt-luce); border-color:var(--nt-luce); color:var(--nt-notte);}
+
+/* filo di luci */
+.nt-luci{margin:0 0 4px;} .nt-luci svg{display:block; width:100%; max-width:560px;}
+html[data-natale] .progwrap .bar{display:none;}
+.nt-luce{fill:#152734; stroke:#5B7685; stroke-width:1.5; transition:fill .3s, stroke .3s;} .nt-luce.on{fill:var(--nt-luce); stroke:var(--nt-luce);}
+
+/* recupero */
+html[data-natale] .timerbar:not(.done){background:var(--nt-neve); color:var(--nt-notte);}
+html[data-natale] .timerbar:not(.done) .tb-b{background:#DCE8EC;}
+.nt-fiocco{flex:0 0 40px; width:40px; height:40px; fill:none; stroke:currentColor; stroke-width:3.5; stroke-linecap:round;} .nt-fiocco g{transition:opacity .8s linear;}
+html[data-natale] .timerbar:has(.nt-fiocco) .tb-ring{display:none;}
+
+/* fine allenamento */
+html[data-natale] .riepilogo.festa{background:rgba(6,14,20,.9);}
+html[data-natale] .festa-card{padding-top:0;}
+html[data-natale] .festa-card::before{display:none;}
+html[data-natale] .festa-card .nt-scena{display:block; width:calc(100% + 40px); margin:0 -20px 18px; padding-top:14px; background:#16303F;}
+html[data-natale] .festa-cor i{width:6px; height:6px; border-radius:50%; background:#fff!important; opacity:.8;}
+.nt-frase{margin:0 0 12px; font-size:14px; line-height:1.45; color:var(--nt-luce);}
+.nt-fin.nuova{animation:nt-accendi 1.1s ease-out .5s backwards;}
+@keyframes nt-accendi{0%,30%,50%{fill:#20394A;}20%,40%{fill:#FFC85C;}}
+
+@media (prefers-reduced-motion:reduce){.nt-neve{display:none;} .nt-fin.nuova{animation:none;} .nt-fiocco g,.nt-luce{transition:none;}}
+@media (min-width:900px){html[data-natale] .topbar{background:var(--surface);}}
