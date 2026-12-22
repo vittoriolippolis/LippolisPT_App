@@ -348,7 +348,7 @@
     const velo = doc.createElement("div");
     velo.className = "lpi-velo" + (modalita(amb) === "passi" && frecciaUtile(amb) ? " alto" : "");
     velo.innerHTML = '<div class="lpi-box" role="dialog" aria-modal="true" aria-labelledby="lpiTitolo">'
-      + '<div class="lpi-testa"><img src="apple-touch-icon.png" alt=""><div><h2 id="lpiTitolo">' + esc(opz.titolo || "Metti l'app sulla Home") + "</h2>"
+      + '<div class="lpi-testa"><img src="apple-touch-icon.png?v=20261221" alt=""><div><h2 id="lpiTitolo">' + esc(opz.titolo || "Metti l'app sulla Home") + "</h2>"
       + "<p>" + esc(opz.sottotitolo || "La apri con un tocco, a schermo intero, e ricevi le notifiche del coach.") + "</p></div></div>"
       + '<div class="lpi-corpo">' + contenuto(amb, opz) + "</div></div>";
     velo.addEventListener("click", e => { if (e.target === velo) chiudi(); });

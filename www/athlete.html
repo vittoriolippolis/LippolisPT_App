@@ -12,6 +12,10 @@
 <meta name="apple-mobile-web-app-title" content="LIPPOLIS PT">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=20261221">
 <link rel="manifest" href="manifest.webmanifest">
+<script>
+/* Solo Chrome su Android: manifest con icona di avvio vuota, così si vede subito l'animazione (vedi avvio.js). Gli altri browser potrebbero usare quell'icona sulla Home. */
+(function(u){ if(/Android/.test(u)&&/Chrome\//.test(u)&&!/SamsungBrowser|EdgA|OPR\/|MiuiBrowser|YaBrowser|; wv\)/.test(u)) document.querySelector('link[rel="manifest"]').href='manifest-android.webmanifest'; })(navigator.userAgent);
+</script>
 <script src="installa-app.js?v=20261128-installa"></script>
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=20261221">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1145,7 +1149,7 @@ button,input,textarea,select,a,label,.card-top,.field,.sgrow,[role="button"]{tou
 <link rel="stylesheet" href="natale.css?v=20261222d">
 </head>
 <body>
-<script src="avvio.js?v=20261221-logo"></script>
+<script src="avvio.js?v=20261222-scuro"></script>
   <div class="phone">
     <div class="topbar">
       <div class="logo">
