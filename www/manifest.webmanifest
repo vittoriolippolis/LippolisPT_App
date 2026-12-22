@@ -6,8 +6,8 @@
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#12C7A2",
-  "theme_color": "#12C7A2",
+  "background_color": "#1A1E1D",
+  "theme_color": "#1A1E1D",
   "lang": "it",
   "icons": [
     {
@@ -34,6 +34,10 @@
     {
       "platform": "webapp",
       "url": "https://lippolispt.web.app/manifest.webmanifest"
+    },
+    {
+      "platform": "webapp",
+      "url": "https://lippolispt.web.app/manifest-android.webmanifest"
     }
   ]
 }

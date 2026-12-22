@@ -37,8 +37,34 @@ test("pagine collegate, colore salvato solo con un account noto, manifest senza 
   assert.match(read("www/athlete.html"), /LippolisAvvio\?\.colore\(scelto, ACCOUNT_UID!=='anonymous'\)/);
   assert.match(read("www/coach.html"), /LippolisAvvio\?\.colore\(hex, true\)/);
   const m = JSON.parse(read("www/manifest.webmanifest"));
-  assert.equal(m.background_color, "#12C7A2");
-  const js = read("www/avvio.js");
+  const a = JSON.parse(read("www/manifest-android.webmanifest")), js = read("www/avvio.js");
+  const prima = js.match(/PRIMA = "(#\w+)"/)[1];
+  for (const x of [m.background_color, m.theme_color, a.background_color, a.theme_color, a.color_scheme_dark.background_color, a.color_scheme_dark.theme_color]) assert.equal(x, prima);
+  assert.deepEqual([a.id, a.start_url, a.scope, a.name], [m.id, m.start_url, m.scope, m.name]);
+  assert.match(js, /av-ombra\{from\{opacity:0\}/);
   assert.match(js, /prefers-reduced-motion/);
   assert.doesNotMatch(js, /infinite|font-weight:(700|800|900)/);
+});
+
+// Stessa scelta di Chrome (ManifestIconSelector::FindBestMatchingIcon): 83 dp per l'icona sulla Home, 192 dp per l'avvio.
+function scegli(icone, ideale, minimo) {
+  let scelta = null, best = -Infinity;
+  for (const i of icone.filter((x) => x.purpose === "maskable")) {
+    const h = Number(i.sizes.split("x")[1]), d = h - ideale;
+    if (h < minimo || (d < 0 && best > 0)) continue;
+    if (best === -Infinity || (d > 0 && best < 0) || Math.abs(d) <= Math.abs(best)) { best = d; scelta = i.src; }
+  }
+  return scelta;
+}
+test("Android: logo LP sulla Home, nessuna icona ferma all'avvio, su ogni densità di schermo", () => {
+  const { icons } = JSON.parse(read("www/manifest-android.webmanifest"));
+  for (const d of [2, 2.25, 2.625, 2.75, 3, 3.25, 3.5, 3.75, 4]) {
+    assert.match(scegli(icons, Math.round(83 * d), 83), /^icon-maskable-336/, `Home ${d}`);
+    assert.match(scegli(icons, Math.round(192 * d), Math.round(144 * d)), /^avvio-vuoto/, `avvio ${d}`);
+  }
+  for (const i of [...icons, ...JSON.parse(read("www/manifest.webmanifest")).icons]) {
+    const png = fs.readFileSync(path.join(__dirname, "..", "www", i.src.split("?")[0]));
+    assert.equal(`${png.readUInt32BE(16)}x${png.readUInt32BE(20)}`, i.sizes, i.src);
+  }
+  assert.ok(!JSON.parse(read("www/manifest.webmanifest")).icons.some((i) => /vuoto/.test(i.src)), "gli altri browser non vedono l'icona vuota");
 });

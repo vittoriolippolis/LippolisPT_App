@@ -1,7 +1,9 @@
 /* Logo LP e schermata di avvio animata, nel colore scelto dal cliente.
  * Script classico, va caricato subito dopo <body> così copre la pagina dal primo disegno.
- * Android mostra prima la sua schermata ferma (manifest: icona e fondo verde Lippolis, non modificabili
- * al volo); da lì l'avvio passa al colore del cliente, ridisegna la L e la P e porta il logo in alto.
+ * Android mostra per forza una sua schermata prima della pagina, con icona e fondo del manifest: in
+ * manifest-android.webmanifest l'icona di avvio è vuota e il fondo è PRIMA, lo stesso colore da cui parte
+ * l'animazione. Così si passa dal fondo scuro al colore del cliente e la L e la P si disegnano da zero.
+ * PRIMA è anche il colore della barra di sistema in basso (theme_color): è quello della barra delle schede scura.
  * index.html e athlete.html/coach.html si passano l'ora di partenza: cambiando pagina l'animazione continua.
  */
 (function (root, factory) {
@@ -10,7 +12,7 @@
   if (typeof window !== "undefined") window.LippolisAvvio = api;
 })(this, function (win) {
   "use strict";
-  const VERDE = "#12C7A2", CHIAVE_COLORE = "lpt-avvio-colore", CHIAVE_AVVIO = "lpt-avvio";
+  const VERDE = "#12C7A2", PRIMA = "#1A1E1D", CHIAVE_COLORE = "lpt-avvio-colore", CHIAVE_AVVIO = "lpt-avvio";
   const DURATA = 1400, RIPRESA = 20000, LIMITE = 8000;
   const PATH_L = "M8 17L29 8V71H94L88 92H8Z";
   const PATH_P = "M36 8H70a22 22 0 0 1 0 44H58V55L36 64.5Z M58 25V35H69a5 5 0 0 0 0-10Z";
@@ -81,7 +83,7 @@
     + ".av-nome span{display:block;animation:av-nome .45s calc(700ms - var(--t)*1ms) cubic-bezier(.22,1,.36,1) both}.av-nome b{font-weight:600;color:var(--logo-p)}"
     + ".av-ombra{opacity:.16;animation:av-ombra .2s calc(120ms - var(--t)*1ms) both}"
     + ".av-tratto{stroke-dasharray:1;animation:av-tratto .5s calc(150ms - var(--t)*1ms) cubic-bezier(.6,0,.25,1) both}.av-mp{animation-delay:calc(480ms - var(--t)*1ms)}"
-    + "@keyframes av-colore{from{background:" + VERDE + "}}@keyframes av-ombra{from{opacity:1}}"
+    + "@keyframes av-colore{from{background:" + PRIMA + "}}@keyframes av-ombra{from{opacity:0}}"
     + "@keyframes av-tratto{from{stroke-dashoffset:1;opacity:0}1%{opacity:1}}@keyframes av-nome{from{opacity:0;transform:translateY(100%)}}"
     + "@media (prefers-reduced-motion:reduce){.avvio *{animation:none!important}}";
 
