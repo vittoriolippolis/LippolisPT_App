@@ -73,7 +73,23 @@
     "Curl con Manubri su Panca Inclinata": "esercizi/curl-su-panca-inclinata.mp4",
     "Curl al Cavo Basso": "esercizi/curl-al-cavo-basso.mp4",
     "Curl al Cavo": "esercizi/curl-al-cavo-basso.mp4",
-    "Curl ai Cavi Bassi": "esercizi/curl-al-cavo-basso.mp4"
+    "Curl ai Cavi Bassi": "esercizi/curl-al-cavo-basso.mp4",
+    "Push Down con Barra": "esercizi/push-down-con-barra.mp4",
+    "Push Down Barra": "esercizi/push-down-con-barra.mp4",
+    "French Press su Panca Inclinata con Manubri": "esercizi/french-press-manubri-panca-inclinata.mp4",
+    "French Press con Manubri su Panca Inclinata": "esercizi/french-press-manubri-panca-inclinata.mp4",
+    "Rear Delts": "esercizi/rear-delts.mp4",
+    "Low Row Presa Prona": "esercizi/low-row-presa-prona.mp4",
+    "Rowing Machine": "esercizi/low-row-presa-prona.mp4",
+    "Rowing Presa Prona": "esercizi/low-row-presa-prona.mp4",
+    "Low Row Machine Presa Larga": "esercizi/low-row-presa-prona.mp4",
+    "Rematore al Macchinario T-Bar": "esercizi/rematore-t-bar-macchinario.mp4",
+    "Rematore T-Bar": "esercizi/rematore-t-bar-macchinario.mp4",
+    "T-Bar": "esercizi/rematore-t-bar-macchinario.mp4",
+    "Tbar": "esercizi/rematore-t-bar-macchinario.mp4",
+    "High Row": "esercizi/high-row.mp4",
+    "High Row Machine": "esercizi/high-row.mp4",
+    "High Row al Macchinario": "esercizi/high-row.mp4"
   };
 
   var PAROLE_VUOTE = { a: 1, al: 1, alla: 1, allo: 1, ai: 1, alle: 1, gradi: 1, grado: 1 };
