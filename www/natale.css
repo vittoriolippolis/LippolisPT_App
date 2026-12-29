@@ -2,7 +2,7 @@
 html[data-natale]{
   --bg:#060E14; --device:#0B1822; --surface:#152734; --surface2:#0F1F2A;
   --line:#35505F; --line-soft:#2B414F; --text:#EDF4F6; --muted:#A5B7C0; --muted2:#8FA3AD;
-  --accent-soft:#1E3C4B!important; --tinta-pagina:#1B3644!important; --tinta2:#285060!important; --barra:linear-gradient(rgba(255,255,255,.13),rgba(255,255,255,.06)),#122633E6!important;
+  --accent-soft:#1E3C4B!important; --tinta-pagina:#1B3644!important; --tinta2:#285060!important; --barra:linear-gradient(rgba(255,255,255,.13),rgba(255,255,255,.06)),#122633E6!important; --barra-giu:linear-gradient(rgba(255,255,255,.07),rgba(255,255,255,.02)),#12263357!important;
   --nt-luce:#FFC85C; --nt-neve:#F4FAFB; --nt-notte:#0B1822;
   --nt-coltre:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 358 20' preserveAspectRatio='none'%3E%3Cpath d='M7 8Q179 -4 351 8q6 4 0 8q-14 5 -30 0q-18 6 -40 1q-14 4 -34 0q-20 6 -44 0q-16 4 -36 0q-22 6 -42 0q-18 5 -40 0q-20 5 -38 0q-20 4 -40 -1q-6 -4 0 -8Z' fill='%23F4FAFB'/%3E%3C/svg%3E");
 }
@@ -37,9 +37,14 @@ html[data-natale] .logo{position:relative;}
 /* allenamento di oggi: la palestra innevata prende il posto della foto LP */
 .nt-scena{position:relative; display:block; -webkit-clip-path:inset(-40px 0 0 0); clip-path:inset(-40px 0 0 0);} .nt-scena>svg:first-child{display:block; width:100%; height:auto; overflow:visible;}
 html[data-natale] .phone .hero{--cielo:max(calc(var(--larg)*.531 + var(--su) + 26px),min(calc(var(--larg)*.92),calc(100vh - 392px))); --cielo:max(calc(var(--larg)*.531 + var(--su) + 26px),min(calc(var(--larg)*.92),calc(100dvh - 392px))); min-height:0; margin-top:calc(-24px - var(--su)); padding-top:calc(var(--cielo) + 2px);}
-html[data-natale] .hero-foto.innevata{aspect-ratio:auto; height:var(--cielo); overflow:hidden; background:linear-gradient(to bottom,var(--device),#16303F 74%); -webkit-mask-image:none; mask-image:none;}
-html[data-natale] .hero-foto.innevata::after{inset:auto 0 0; height:34px; background:linear-gradient(to bottom,transparent,var(--device));}
+html[data-natale] .hero-foto.innevata{aspect-ratio:auto; height:var(--cielo); overflow:hidden; background:linear-gradient(to bottom,var(--device),#16303F 74%); -webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 34px),transparent); mask-image:linear-gradient(to bottom,#000 calc(100% - 34px),transparent);}
 html[data-natale] .hero-foto.innevata .nt-scena{position:absolute; left:0; right:0; bottom:0; -webkit-clip-path:none; clip-path:none;}
+/* con l'avviso «Attiva le notifiche» la scena si accorcia, così «Inizia allenamento» resta in vista */
+html[data-natale] .notification-activation:not([hidden])~.view{padding-top:12px;}
+@media (max-width:899px){
+  html[data-natale] .notification-activation:not([hidden])~.view .hero{--cielo:calc(var(--larg)*.531 + 104px); min-height:0; padding-top:calc(var(--cielo) - 82px);}
+  html[data-natale] .notification-activation:not([hidden])~.view .hero-foto.innevata{-webkit-mask-image:linear-gradient(to bottom,transparent 86px,#000 170px,#000 calc(100% - 34px),transparent); mask-image:linear-gradient(to bottom,transparent 86px,#000 170px,#000 calc(100% - 34px),transparent);}
+}
 html[data-natale] .phone .hero .hbtn{background:#C62839; color:#fff;}
 html[data-natale] .phone .hero .hbtn i{background:#fff; color:#C62839;}
 
@@ -87,7 +92,7 @@ html[data-natale] .festa-cor i{width:6px; height:6px; border-radius:50%; backgro
 }
 @media (min-width:900px){
   html[data-natale] .phone .hero{min-height:min(620px,calc(100dvh - 210px)); padding-top:var(--su);}
-  html[data-natale] .hero-foto.innevata{height:100%; -webkit-mask-image:linear-gradient(to right,transparent,#000 18%); mask-image:linear-gradient(to right,transparent,#000 18%);}
+  html[data-natale] .hero-foto.innevata{height:100%; -webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 70px),transparent),linear-gradient(to right,transparent,#000 18%); mask-image:linear-gradient(to bottom,#000 calc(100% - 70px),transparent),linear-gradient(to right,transparent,#000 18%);}
+  html[data-natale] .notification-activation:not([hidden])~.view .hero-foto.innevata{-webkit-mask-image:linear-gradient(to bottom,transparent 60px,#000 170px,#000 calc(100% - 70px),transparent),linear-gradient(to right,transparent,#000 18%); mask-image:linear-gradient(to bottom,transparent 60px,#000 170px,#000 calc(100% - 70px),transparent),linear-gradient(to right,transparent,#000 18%);}
   html[data-natale] .hero-foto.innevata .nt-scena{left:auto; right:var(--colonna); width:min(calc(100% - var(--colonna) - 60px),560px); bottom:24px;}
-  html[data-natale] .hero-foto.innevata::after{height:70px;}
   .nt-filo{display:flex; max-width:none;} .nt-filo div+div{display:block;} .nt-filo svg{top:0;}}

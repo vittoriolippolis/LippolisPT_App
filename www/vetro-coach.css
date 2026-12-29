@@ -27,10 +27,10 @@ html.scorsa .topbar::before{opacity:1;}
 .coach .btn svg,.coach-settings svg,.coach-tema svg{width:19px; height:19px;}
 .coach .coach-switch[hidden]{display:none;}
 
-.sezioni{position:fixed; z-index:31; left:12px; right:12px; bottom:calc(10px + env(safe-area-inset-bottom,0px)*.6); display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:2px; max-width:560px; margin:0 auto; padding:4px; border:1px solid var(--filo); border-radius:32px; background:var(--barra); box-shadow:var(--luce); -webkit-backdrop-filter:blur(22px) saturate(170%); backdrop-filter:blur(22px) saturate(170%); transition:transform .28s var(--ease);}
+.sezioni{position:fixed; z-index:31; left:12px; right:12px; bottom:calc(10px + env(safe-area-inset-bottom,0px)*.6); display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:2px; max-width:560px; margin:0 auto; padding:4px; border:1px solid var(--filo); border-radius:32px; background:var(--barra-giu); box-shadow:var(--luce); -webkit-backdrop-filter:var(--sfoca-giu); backdrop-filter:var(--sfoca-giu); transition:transform .28s var(--ease);}
 .sezioni button,.sezioni #coachChat{position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px; width:auto; height:54px; min-height:0; padding:0; border:0; border-radius:27px; background:none; box-shadow:none; color:var(--text); font:500 12px/1 var(--txt); cursor:pointer; -webkit-backdrop-filter:none; backdrop-filter:none;}
 .sezioni svg{width:21px; height:21px;}
-.sezioni [aria-current],.sezioni #coachChat[aria-current]{background:var(--lente);} .sezioni [aria-current] svg{color:var(--accent-ink);}
+.sezioni [aria-current],.sezioni #coachChat[aria-current]{background:var(--lente);} @media (max-width:1099px){html[data-tema="scuro"] .sezioni [aria-current]{background:rgba(255,255,255,.115);}} .sezioni [aria-current] svg{color:var(--accent-ink);}
 .sezioni .coach-chat-icon{display:grid; place-items:center;} .sezioni .coach-chat-label{display:inline;}
 .sezioni .coach-chat-icon svg{width:21px; height:21px;}
 .sezioni .chat-count{position:absolute; top:3px; left:calc(50% + 5px); min-width:18px; height:18px; padding:0 5px; font:600 11px/18px var(--txt); display:block;} .sezioni .chat-count[hidden]{display:none;}

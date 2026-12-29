@@ -17,7 +17,7 @@
 (function(u){ if(/Android/.test(u)&&/Chrome\//.test(u)&&!/SamsungBrowser|EdgA|OPR\/|MiuiBrowser|YaBrowser|; wv\)/.test(u)) document.querySelector('link[rel="manifest"]').href='manifest-android.webmanifest'; })(navigator.userAgent);
 </script>
 <script src="installa-app.js?v=20261229-vetro"></script>
-<script src="vetro.js?v=20261229-vetro"></script>
+<script src="vetro.js?v=20261229-vetro2"></script>
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=20261221">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1147,8 +1147,8 @@ button,input,textarea,select,a,label,.card-top,.field,.sgrow,[role="button"]{tou
 </style>
 <style>.set-prescription{display:block;margin-top:3px;color:var(--muted);font-size:11px;font-weight:600;line-height:1.25;white-space:normal}</style>
 <link rel="stylesheet" href="chat.css?v=20261229-vetro">
-<link rel="stylesheet" href="vetro.css?v=20261229-vetro">
-<link rel="stylesheet" href="natale.css?v=20261229-vetro">
+<link rel="stylesheet" href="vetro.css?v=20261229-vetro2">
+<link rel="stylesheet" href="natale.css?v=20261229-vetro2">
 </head>
 <body>
 <script src="avvio.js?v=20261222-scuro"></script>
@@ -4291,7 +4291,7 @@ button,input,textarea,select,a,label,.card-top,.field,.sgrow,[role="button"]{tou
       <div class="vol-row"><div class="dial" id="pfVol" role="slider" tabindex="0" aria-label="Volume del timer" aria-valuemin="10" aria-valuemax="100" aria-valuenow="${volTimer}"><svg viewBox="0 0 100 100" aria-hidden="true"><path class="dial-bg" pathLength="1" d="M 21.7 78.3 A 40 40 0 1 1 78.3 78.3"/><path class="dial-v" pathLength="1" d="M 21.7 78.3 A 40 40 0 1 1 78.3 78.3"/><circle class="dial-knob" r="6"/></svg><span class="vol-v" id="pfVolV">${volTimer}%</span></div><p class="dial-help">Ruota la manopola o usa le frecce</p><button class="vol-prova" id="pfVolProva">Prova</button></div>
 
       <div class="pf-sec">Aspetto della scheda</div>
-      <div class="if-grid" role="radiogroup" aria-label="Aspetto della scheda">${INTERFACCE.map(x=>`<button type="button" class="if-opt${interfaccia===x.id?' on':''}" role="radio" aria-checked="${interfaccia===x.id}" data-if="${x.id}"><img src="${x.img}-${temaVisto()}.jpg?v=20261229" alt="Anteprima: ${esc(x.nome)}" loading="lazy"><b>${esc(x.nome)}</b><small>${esc(x.desc)}</small>${interfaccia===x.id?'<span class="if-sel">In uso</span>':''}</button>`).join('')}</div>
+      <div class="if-grid" role="radiogroup" aria-label="Aspetto della scheda">${INTERFACCE.map(x=>`<button type="button" class="if-opt${interfaccia===x.id?' on':''}" role="radio" aria-checked="${interfaccia===x.id}" data-if="${x.id}"><img src="${x.img}-${temaVisto()}.jpg?v=20261229b" alt="Anteprima: ${esc(x.nome)}" loading="lazy"><b>${esc(x.nome)}</b><small>${esc(x.desc)}</small>${interfaccia===x.id?'<span class="if-sel">In uso</span>':''}</button>`).join('')}</div>
 
       <div class="pf-sec">Impostazioni</div>
       <div class="pf-row"><div class="t">Tema scuro</div><button type="button" class="tgl${tema==='scuro'?' on':''}" id="pfTema" role="switch" aria-checked="${tema==='scuro'}" aria-label="Tema scuro"></button></div>

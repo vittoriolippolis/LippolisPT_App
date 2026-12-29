@@ -49,6 +49,8 @@
       "--accent-soft": mix(a, "#111819", 0.24), "--tinta2": mix(a, "#111819", 0.36), "--tinta-pagina": mix(a, "#111819", 0.24),
       "--vetro": "rgba(255,255,255,.10)", "--filo": "rgba(255,255,255,.16)", "--lente": "rgba(255,255,255,.15)",
       "--barra": "linear-gradient(rgba(255,255,255,.14),rgba(255,255,255,.07))," + mix(a, "#0A1012", 0.13) + "E0",
+      // la barra in basso lascia vedere cosa c'è dietro: il fondo si scurisce quel tanto che basta per leggere le scritte
+      "--barra-giu": "linear-gradient(rgba(255,255,255,.07),rgba(255,255,255,.02))," + mix(a, "#0A1012", 0.13) + (k > 0.6 ? "73" : "57"), "--sfoca-giu": "blur(11px) saturate(160%) brightness(" + (k > 0.6 ? ".44" : ".52") + ")",
       "--luce": "inset 0 1px 0 rgba(255,255,255,.34),inset 0 -1px 0 rgba(255,255,255,.07),0 18px 44px rgba(0,0,0,.42)"
     } : {
       "--v-bg": mix(a, "#F4F7F8", 0.12), "--v-p": "#FFFFFF", "--v-p2": mix(a, "#F1F4F5", 0.06),
@@ -56,6 +58,7 @@
       "--accent-soft": mix(a, "#FFFFFF", 0.17), "--tinta2": mix(a, "#FFFFFF", 0.30), "--tinta-pagina": mix(a, "#FFFFFF", 0.30),
       "--vetro": "rgba(255,255,255,.58)", "--filo": "rgba(255,255,255,.9)", "--lente": k < 0.05 ? "rgba(8,28,26,.08)" : "rgba(" + c + ",.15)",
       "--barra": "rgba(255,255,255,.86)",
+      "--barra-giu": "rgba(255,255,255,.5)", "--sfoca-giu": "blur(11px) saturate(160%)",
       "--luce": "inset 0 1px 0 #fff,0 14px 36px rgba(10,46,40,.18)"
     };
     return { ...comuni, ...temi };
