@@ -86,3 +86,36 @@ test("regole grafiche anche nei fogli nuovi: pesi fino a 600, niente maiuscolett
     for (const [, v] of foglio.matchAll(/box-shadow:([^;}]*rgba\(var\(--accent-rgb\)[^;}]*)/g)) assert.match(v.trim(), /^0 0 0 /, v);
   }
 });
+
+test("barra in basso trasparente, ma le scritte si leggono su qualunque cosa ci passi dietro", () => {
+  const canali = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), esa = (c) => "#" + c.map((v) => Math.round(v).toString(16).padStart(2, "0")).join("");
+  for (const hex of [...accenti(athlete).map((a) => a[1]), "#8FE0EC"]) for (const scuro of [true, false]) {
+    const t = V.tavolozza(hex, scuro), barra = t["--barra-giu"], dove = `${hex} ${scuro ? "scuro" : "chiaro"}`;
+    const [, tinta, a] = scuro ? barra.match(/(#[0-9a-f]{6})([0-9A-F]{2})$/) : [0, "#FFFFFF", barra.match(/([.\d]+)\)$/)[1]];
+    const peso = scuro ? parseInt(a, 16) / 255 : Number(a), luce = Number(t["--sfoca-giu"].match(/brightness\(([.\d]+)\)/)?.[1] ?? 1);
+    assert.ok(peso <= 0.5, `troppo piena ${dove}`);
+    const dietro = scuro ? 255 * luce : 32; // caso peggiore: bianco sotto la barra scura, antracite sotto quella chiara
+    const velo = scuro ? 0.045 : 0, fondo = esa(canali(tinta).map((c) => (c * peso + dietro * (1 - peso)) * (1 - velo) + 255 * velo));
+    assert.ok(V.contrasto(t["--v-t"], fondo) >= 4.5, `scritte ${dove}: ${V.contrasto(t["--v-t"], fondo).toFixed(2)}`);
+  }
+  assert.match(css, /\.phone \.tabbar,\.phone \.timerbar\{[^}]*background:var\(--barra-giu\)[^}]*backdrop-filter:var\(--sfoca-giu\)/);
+  assert.match(cssPannello, /\.sezioni\{position:fixed;[^}]*background:var\(--barra-giu\)/);
+  assert.match(read("natale.css"), /--barra-giu:[^;]+!important/);
+});
+
+test("carichi suggeriti: di più e di meno hanno un colore proprio, diverso da ogni colore scelto", () => {
+  const valore = (n) => css.match(new RegExp(`--${n}:(#[0-9A-F]{6})`))[1];
+  const canali = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), distanza = (a, b) => Math.hypot(...canali(a).map((v, i) => v - canali(b)[i]));
+  assert.match(css, /\.phone \.sg:is\(\.up,\.zav\)\{background:var\(--piu\); color:var\(--piu-ink\);\}/);
+  assert.match(css, /\.phone \.sg\.down\{background:var\(--meno\); color:var\(--meno-ink\);\}/);
+  for (const n of ["piu", "meno"]) {
+    assert.ok(V.contrasto(valore(n), valore(`${n}-ink`)) >= 7, n);
+    for (const [id, hex] of accenti(athlete)) assert.ok(distanza(valore(n), V.effettivo(hex, false)) > 45 && distanza(valore(n), hex) > 45, `${n} troppo simile a ${id}`);
+  }
+  assert.ok(distanza(valore("piu"), valore("meno")) > 150);
+});
+
+test("home: la foto sfuma da sola, senza una fascia del colore di fondo che lascia una riga scorrendo", () => {
+  assert.doesNotMatch(css + read("natale.css"), /\.hero-foto[^{,]*::after/);
+  assert.match(css, /\.hero-foto\{[\s\S]*?mask-image:linear-gradient\(to bottom,[^;]*transparent 98\.5%\)/);
+});
