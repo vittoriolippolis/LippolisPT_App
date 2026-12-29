@@ -109,8 +109,14 @@ input::placeholder,textarea::placeholder{color:var(--muted); opacity:1;}
 /* foto dei progressi */
 .progress-copy{font-size:15px; line-height:1.45;}
 .progress-actions .btn-accent,.progress-actions .bk-b{min-height:50px;}
-.progress-photo,.progress-photo-open,.pg-photo{border:0; border-radius:20px;}
-.progress-photo{background:var(--surface2);}
+.progress-photo-open,.pg-photo{border:0; border-radius:20px;}
+/* foto aggiunte dal PT: intere, con la didascalia sotto */
+.progress-grid{grid-template-columns:repeat(auto-fill,minmax(min(130px,100%),1fr)); gap:12px 10px;}
+.progress-photo{overflow:visible; border:0; border-radius:0; background:none;}
+.progress-photo-open{grid-template-rows:minmax(0,1fr); height:auto; aspect-ratio:3/4; padding:0; overflow:hidden;}
+.progress-photo-open img{min-height:0; object-fit:cover;}
+.progress-photo-info{padding:8px 4px 0; font-size:14px;}
+#progressSend:not([hidden]){display:grid; gap:8px;} #progressSend .btn-accent{margin:0; width:100%;}
 .progress-photo-heading,.pg-head h4{font:600 19px/1.2 var(--disp);}
 .pg-del{width:44px; height:44px; border:0; border-radius:50%;}
 .pg-photo span{left:7px; bottom:7px; padding:4px 10px; border-radius:12px; font-size:13px; font-weight:500;}
@@ -480,7 +486,7 @@ input::placeholder,textarea::placeholder{color:var(--muted); opacity:1;}
 .phone .co-thread-full{min-height:calc(100dvh - var(--su) - var(--giu) - 158px);}
 .phone .co-msg{max-width:84%; padding:13px 17px; border:0; border-radius:24px; font-size:16px; line-height:1.4;}
 .phone .co-msg.coach{border-radius:24px 24px 24px 8px;} .phone .co-msg.atleta{border-radius:24px 24px 8px 24px;}
-.phone .co-msg .ts{margin-top:5px; font-size:13px; font-weight:400; opacity:.78;}
+.phone .co-msg .ts{margin-top:5px; font-size:13px; font-weight:400; opacity:.92;}
 .phone .co-msg.sys{border-radius:20px; font-size:15px;}
 .phone .co-msg.esc,.phone .co-rule.alt,.phone .sg-warn{border:0; border-radius:22px; background:var(--danger-soft); color:var(--danger-ink); font-size:15px;} .phone .co-msg.esc b{font:600 16px/1.3 var(--disp);}
 .phone .co-comp{bottom:-14px; gap:6px; margin:16px 0 -14px; padding:5px; border:1px solid var(--filo); border-radius:31px; background:var(--barra); box-shadow:var(--luce); -webkit-backdrop-filter:blur(22px) saturate(170%); backdrop-filter:blur(22px) saturate(170%);}

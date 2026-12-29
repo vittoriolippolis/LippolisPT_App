@@ -2227,7 +2227,7 @@ button,input,textarea,select,a,label,.card-top,.field,.sgrow,[role="button"]{tou
     const label='Settimana '+(week.n??settCorr+1);
     const detail=[week.fase===label?'':week.fase,rangeSett(week)].filter(Boolean).join(' · ');
     view.innerHTML=`<div class="dhead"><button type="button" class="back" id="weekBack" aria-label="Torna alla scheda">${I.chevL}</button><h2>${esc(label)}</h2></div>${detail?`<p class="program-caption">${esc(detail)}</p>`:''}<div class="program-days">${renderProgramDays()}</div>`;
-    document.getElementById('weekBack').onclick=()=>{workoutView='list';view.scrollTop=0;renderWorkout();};
+    document.getElementById('weekBack').onclick=()=>{workoutView='list';view.scrollTop=0;renderWorkout();animaUnaVolta(view,'indietro');};
     view.querySelectorAll('[data-open-day]').forEach(b=>b.onclick=()=>openDay(Number(b.dataset.openDay)));
   }
   // «Dorso/Bicipiti» diventa un titolo grande su due righe; con tre righe o parole lunghe scende di corpo.
@@ -2282,7 +2282,7 @@ button,input,textarea,select,a,label,.card-top,.field,.sgrow,[role="button"]{tou
       impostaSettimana(Number(b.dataset.week));
       workoutView='week';
       view.scrollTop=0;
-      renderWorkout();
+      renderWorkout(); animaUnaVolta(view,'avanti');
     });
   }
 
@@ -4113,10 +4113,10 @@ button,input,textarea,select,a,label,.card-top,.field,.sgrow,[role="button"]{tou
 
       <div class="pl-row2">
         <div class="pl-f"><label>Sesso</label><div class="pl-seg"><button class="${plicheSex==='M'?'on':''}" data-sex="M">Uomo</button><button class="${plicheSex==='F'?'on':''}" data-sex="F">Donna</button></div></div>
-        <div class="pl-f"><label>Età</label><input id="plAge" class="pl-in" type="number" inputmode="numeric" value="${plicheAge}"></div>
+        <div class="pl-f"><label for="plAge">Età</label><input id="plAge" class="pl-in" type="number" inputmode="numeric" value="${plicheAge}"></div>
       </div>
       <div class="pl-grid">
-        ${PL_SITES.map(([k,lbl])=>`<div class="pl-site"><label>${lbl}${used3.includes(k)?' <span class="b3">3</span>':''}</label><div class="pl-mm"><input data-k="${k}" type="number" inputmode="decimal" value="${plicheVals[k]||''}"><span>mm</span></div></div>`).join('')}
+        ${PL_SITES.map(([k,lbl])=>`<div class="pl-site"><label>${lbl}${used3.includes(k)?' <span class="b3">3</span>':''}</label><div class="pl-mm"><input data-k="${k}" aria-label="${lbl}, millimetri" type="number" inputmode="decimal" value="${plicheVals[k]||''}"><span>mm</span></div></div>`).join('')}
       </div>
 
       <div class="pl-out" id="plOut"></div>`;
@@ -4272,8 +4272,8 @@ button,input,textarea,select,a,label,.card-top,.field,.sgrow,[role="button"]{tou
       <div class="pf-avatar"><div class="av${foto?' has-photo':''}" id="pfAv" role="button" tabindex="0" aria-label="Cambia foto profilo"${foto?` style="background-image:url('${foto}')"`:''}>${iniziali()}<div class="cam">${I.camsmall}</div></div></div>
       <input type="file" id="pfFoto" accept="image/*" hidden>
       ${foto?'<button type="button" class="pf-foto-via" id="pfFotoVia">Rimuovi foto</button>':''}
-      <div class="pf-field"><label>Nome</label><input class="pf-input" id="pfNome" value="${esc(profilo.nome)}" autocomplete="given-name"></div>
-      <div class="pf-field"><label>Cognome</label><input class="pf-input" id="pfCogn" value="${esc(profilo.cognome)}" autocomplete="family-name"></div>
+      <div class="pf-field"><label for="pfNome">Nome</label><input class="pf-input" id="pfNome" value="${esc(profilo.nome)}" autocomplete="given-name"></div>
+      <div class="pf-field"><label for="pfCogn">Cognome</label><input class="pf-input" id="pfCogn" value="${esc(profilo.cognome)}" autocomplete="family-name"></div>
       <div class="pf-field${mancaNascita()?' da-completare':''}"><label for="pfNascita">Data di nascita</label><input class="pf-input" id="pfNascita" type="date" min="1900-01-01" max="${maxNascita()}" autocomplete="bday" value="${esc(window.__LIPPOLIS_PROFILE__?.birthDate||'')}">${mancaNascita()?'<small class="pf-hint">Da completare: il tuo coach la usa per farti gli auguri.</small>':''}</div>
       <div class="pf-field"><label>Lingua</label><div class="pf-input sel">Italiano 🇮🇹 <span class="chev">▼</span></div></div>
       <button class="btn-accent" id="save">Salva</button>
@@ -4294,7 +4294,7 @@ button,input,textarea,select,a,label,.card-top,.field,.sgrow,[role="button"]{tou
       <div class="if-grid" role="radiogroup" aria-label="Aspetto della scheda">${INTERFACCE.map(x=>`<button type="button" class="if-opt${interfaccia===x.id?' on':''}" role="radio" aria-checked="${interfaccia===x.id}" data-if="${x.id}"><img src="${x.img}-${temaVisto()}.jpg?v=20261229" alt="Anteprima: ${esc(x.nome)}" loading="lazy"><b>${esc(x.nome)}</b><small>${esc(x.desc)}</small>${interfaccia===x.id?'<span class="if-sel">In uso</span>':''}</button>`).join('')}</div>
 
       <div class="pf-sec">Impostazioni</div>
-      <div class="pf-row"><div class="t">Tema scuro</div><button class="tgl${tema==='scuro'?' on':''}" id="pfTema"></button></div>
+      <div class="pf-row"><div class="t">Tema scuro</div><button type="button" class="tgl${tema==='scuro'?' on':''}" id="pfTema" role="switch" aria-checked="${tema==='scuro'}" aria-label="Tema scuro"></button></div>
       ${INST()?.serve?.()?`<div class="pf-link" id="pfInstalla" role="button" tabindex="0">${I.download} Installa l'app sulla Home</div>`:''}
       <details class="pf-fold" id="athleteAlertFold">
         <summary class="pf-sec" id="athleteAlertHeading">Notifiche <span class="pf-fold-i">${I.chevR}</span></summary>
