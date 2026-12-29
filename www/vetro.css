@@ -22,7 +22,7 @@ html[data-tema="scuro"]{
   color-scheme:dark;
 }
 body{font-family:var(--txt); font-size:16px; line-height:1.4; -webkit-font-smoothing:antialiased;}
-button,input,textarea,select{font-family:var(--txt);}
+button,input,textarea,select{font-family:var(--txt);} b,strong{font-weight:600;}
 input,textarea{caret-color:var(--accent-ink);}
 input::placeholder,textarea::placeholder{color:var(--muted); opacity:1;}
 :is(button,a,summary,[role="button"],[tabindex]):focus-visible{outline:2px solid var(--accent-ink); outline-offset:3px;}
@@ -100,7 +100,7 @@ input::placeholder,textarea::placeholder{color:var(--muted); opacity:1;}
 
 /* chat (pannello) e avvisi */
 .chat-count{background:var(--rosso); color:#fff; font:600 12px/1 var(--txt);}
-.alert-settings label{min-height:52px; border-bottom-color:var(--line-soft);}
+.alert-settings label{min-height:56px; gap:13px; border-bottom-color:var(--line-soft); font-size:16px;} .alert-settings label:last-of-type{border-bottom:0;} .alert-settings input{flex:none; width:23px; height:23px;}
 .alert-settings p,.alert-settings small{font-size:14px;}
 .alert-settings button,.app-alert button{min-height:44px; padding:0 18px; border:1px solid var(--line-soft); border-radius:22px; background:var(--surface2); font:600 15px/1 var(--txt);}
 .app-alert{padding:14px 16px; border:1px solid var(--filo); border-left:1px solid var(--filo); border-radius:26px; background:var(--barra); box-shadow:var(--luce); -webkit-backdrop-filter:blur(22px) saturate(170%); backdrop-filter:blur(22px) saturate(170%);}

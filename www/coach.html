@@ -2,8 +2,10 @@
 <html lang="it">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>LIPPOLIS PT — Coach</title>
+<meta name="theme-color" content="#D9F1EE">
+<script src="vetro.js?v=20261229-vetro"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600&family=Red+Hat+Display:wght@400;500;600&family=Red+Hat+Text:wght@400;500;600&display=swap" rel="stylesheet">
@@ -841,7 +843,9 @@ window.caricaXLSX=(()=>{let attesa=null;return ()=>window.XLSX?Promise.resolve(w
   document.head.append(s);
 }));})();
 </script>
-<link rel="stylesheet" href="chat.css?v=20261121-account">
+<link rel="stylesheet" href="chat.css?v=20261229-vetro">
+<link rel="stylesheet" href="vetro.css?v=20261229-vetro">
+<link rel="stylesheet" href="vetro-coach.css?v=20261229-vetro">
 </head>
 <body>
 <script src="avvio.js?v=20261222-scuro"></script>
@@ -850,14 +854,20 @@ window.caricaXLSX=(()=>{let attesa=null;return ()=>window.XLSX?Promise.resolve(w
       <button class="brand" id="brand" title="Home" disabled>
         <span class="logo"><svg viewBox="0 0 100 100" aria-hidden="true"><g transform="translate(11.5 0) skewX(-12)"><path d="M8 17L29 8V71H94L88 92H8Z" fill="var(--logo-l,#fff)"/><path d="M36 8H70a22 22 0 0 1 0 44H58V55L36 64.5Z M58 25V35H69a5 5 0 0 0 0-10Z" fill="var(--logo-p,#04231B)" fill-rule="evenodd"/></g></svg></span>
         <span class="name">LIPPOLIS<b>PT</b></span>
-        <span class="brand-tag">COACH</span>
+        <span class="brand-tag">Coach</span>
       </button>
+      <nav class="sezioni" aria-label="Sezioni">
+        <button type="button" data-vai="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19z"/><path d="M9.5 20.5V14h5v6.5"/></svg><span>Oggi</span></button>
+        <button type="button" data-vai="clienti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-5 6-5s6 1.7 6 5"/><path d="M16 5.2a3.2 3.2 0 0 1 0 5.6"/><path d="M18 14.6c2 .5 3 2.1 3 5.4"/></svg><span>Clienti</span></button>
+        <button type="button" data-vai="workout"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9v6M6 7v10M18 7v10M21 9v6M6 12h12"/></svg><span>Workout</span></button>
+        <button type="button" data-vai="nutrizione"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8c-1-1.4-2.4-2-3.7-2C6 6 4.5 8 4.5 11c0 4 3 8 5 8 .9 0 1.6-.4 2.5-.9.9.5 1.6.9 2.5.9 2 0 5-4 5-8 0-3-1.5-5-3.8-5-1.3 0-2.7.6-3.7 2z"/><path d="M12 8c0-2.2 1.6-3.8 3.8-4"/></svg><span>Consigli</span></button>
+        <button class="btn btn-ghost" id="coachChat" type="button" aria-label="Chat" disabled><span class="coach-chat-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H8l-4 4V5a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2z"/></svg></span><span class="coach-chat-label">Chat</span><span id="coachChatUnread" class="chat-count" hidden></span></button>
+      </nav>
       <div class="coach">
         <div class="coach-meta"><div class="cn">PT</div><div class="cr">Coach</div></div>
         <div class="coach-av">PT</div>
-        <button class="btn btn-ghost" id="coachChat" type="button" aria-label="Chat" disabled><span class="coach-chat-label">Chat</span><span class="coach-chat-icon" aria-hidden="true"></span><span id="coachChatUnread" class="chat-count" hidden></span></button>
         <button class="btn btn-ghost coach-switch" id="coachSwitch" type="button" aria-label="Cambia account" title="Cambia account" hidden>⇄ <span class="coach-switch-label">Cambia account</span></button>
-        <button class="btn btn-ghost coach-logout" id="coachLogout" type="button" aria-label="Esci dall’account" disabled>Esci</button>
+        <button class="btn btn-ghost coach-logout" id="coachLogout" type="button" aria-label="Esci dall’account" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 17l5-5-5-5M15 12H3"/><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg><span>Esci</span></button>
         <button class="coach-tema" id="coachTema" type="button" aria-label="Passa al tema scuro" title="Tema chiaro / scuro"></button>
         <button class="coach-settings" id="coachSettings" type="button" aria-label="Impostazioni" title="Impostazioni" disabled></button>
       </div>
@@ -883,23 +893,9 @@ window.caricaXLSX=(()=>{let attesa=null;return ()=>window.XLSX?Promise.resolve(w
     const root=document.documentElement, st=root.style, scuro=aspetto.tema==='scuro';
     root.setAttribute('data-tema', aspetto.tema);
     const hex=(ACCENTI.find(x=>x.id===aspetto.accento)||ACCENTI[0]).hex;
-    const n=parseInt(hex.slice(1),16), r=n>>16&255, g=n>>8&255, b=n&255;
-    const rr=r/255, gg=g/255, bb=b/255, mx=Math.max(rr,gg,bb), mn=Math.min(rr,gg,bb), l=(mx+mn)/2;
-    let h=0, sa=0;
-    if(mx!==mn){ const d=mx-mn; sa=l>0.5?d/(2-mx-mn):d/(mx+mn); h=mx===rr?((gg-bb)/d+(gg<bb?6:0))/6:mx===gg?((bb-rr)/d+2)/6:((rr-gg)/d+4)/6; }
-    const hsl=(hh,ss,ll)=>{ const f=k0=>{ const k=(k0+hh*12)%12, a=ss*Math.min(ll,1-ll), c=ll-a*Math.max(-1,Math.min(k-3,9-k,1)); return Math.round(c*255).toString(16).padStart(2,'0'); }; return '#'+f(0)+f(8)+f(4); };
-    const lum=(R,G,B)=>{ const f=c=>{ c/=255; return c<=0.03928?c/12.92:Math.pow((c+0.055)/1.055,2.4); }; return 0.2126*f(R)+0.7152*f(G)+0.0722*f(B); };
-    const contrasto=(a1,a2)=>(Math.max(a1,a2)+0.05)/(Math.min(a1,a2)+0.05);
-    st.setProperty('--accent', hex);
+    window.LippolisVetro?.applica(hex, scuro, aspetto.accento);   // stessi colori dell'app dei clienti (vetro.js)
     window.LippolisAvvio?.colore(hex, true);   // logo e schermata di avvio seguono il colore
-    st.setProperty('--accent-rgb', r+','+g+','+b);
-    st.setProperty('--accent-dark', hsl(h, sa, Math.max(0.16, l-0.16)));
-    st.setProperty('--accent-ink', scuro ? hsl(h, Math.min(1,sa*0.9), Math.max(0.62, Math.min(0.78, l+0.18)))
-                                         : hsl(h, Math.min(1,sa*1.05), Math.max(0.22, Math.min(0.34, l-0.32))));
-    st.setProperty('--accent-soft', 'rgba('+r+','+g+','+b+','+(scuro?'.15':'.13')+')');
-    const testoScuro=hsl(h, Math.min(1,sa), 0.12), ns=parseInt(testoScuro.slice(1),16);
-    const vinceScuro=contrasto(lum(r,g,b), lum(ns>>16&255, ns>>8&255, ns&255)) >= contrasto(lum(r,g,b), 1);
-    st.setProperty('--on-accent', aspetto.accento==='lippolis' ? '#04231B' : (vinceScuro ? testoScuro : '#FFFFFF'));
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', st.getPropertyValue('--v-bg').trim()||'#D9F1EE');
     const bt=document.getElementById('coachTema');
     if(bt){
       bt.innerHTML=scuro
@@ -1724,8 +1720,20 @@ window.caricaXLSX=(()=>{let attesa=null;return ()=>window.XLSX?Promise.resolve(w
   const main=document.getElementById('main');
   document.getElementById('brand').onclick=()=>go('home');
 
+  // Barra delle sezioni (2.0): stesse destinazioni delle card di «Oggi», attive quando i dati sono caricati.
+  const SEZIONE={home:'home',priorita:'home',clienti:'clienti',cliente:'clienti',workout:'workout',programma:'workout',esercizio:'workout',nutrizione:'nutrizione',piano:'nutrizione',chat:'chat',impostazioni:'impostazioni'};
+  document.querySelectorAll('[data-vai]').forEach(b=>b.onclick=()=>{ if(!document.getElementById('brand').disabled) go(b.dataset.vai); });
+  function segnaSezione(){
+    const s=SEZIONE[view]||'home';
+    document.body.dataset.vista=view;
+    [...document.querySelectorAll('[data-vai]')].map(b=>[b,b.dataset.vai]).concat([[document.getElementById('coachChat'),'chat'],[document.getElementById('coachSettings'),'impostazioni']]).forEach(([b,id])=>{ if(!b) return; if(id===s) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current'); });
+  }
+  const segnaScorsa=()=>document.documentElement.classList.toggle('scorsa',window.scrollY>10);
+  window.addEventListener('scroll',segnaScorsa,{passive:true});
+
   function go(v){ view=v; window.scrollTo(0,0); render(); main.classList.remove('entra'); void main.offsetWidth; main.classList.add('entra'); }
   function render(){
+    segnaSezione();
     const wide = (view==='programma' || view==='piano');
     main.classList.toggle('wide', wide);
     const tb=document.querySelector('.topbar-inner'); if(tb) tb.classList.toggle('wide', wide);
@@ -1822,7 +1830,7 @@ window.caricaXLSX=(()=>{let attesa=null;return ()=>window.XLSX?Promise.resolve(w
     const ini=c.nome.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
     main.innerHTML=pageHead('Scheda cliente')+
       '<div class="sec">'+
-        '<div class="cli-head"><div class="cli-av '+(c.attivo?'':'off')+'" data-avatar="'+escapeHTML(c.id||'')+'">'+escapeHTML(ini)+'</div><div class="cli-id"><div class="cli-name">'+escapeHTML(c.nome)+'</div><div class="cli-sub"><span class="statusdot '+(c.attivo?'':'off')+'"><i></i>'+(c.attivo?'Attivo':'Disattivato')+'</span> · Registrato il '+fmt(c.reg)+' · <button type="button" class="cli-bday" id="cliBday">'+(c.birth_date?'Nascita: '+fmt(c.birth_date):'Aggiungi data di nascita')+'</button></div></div></div>'+
+        '<div class="cli-head"><div class="cli-av '+(c.attivo?'':'off')+'" data-avatar="'+escapeHTML(c.id||'')+'">'+escapeHTML(ini)+'</div><div class="cli-id"><div class="cli-name">'+escapeHTML(c.nome)+'</div><div class="cli-sub"><span class="statusdot '+(c.attivo?'':'off')+'"><i></i>'+(c.attivo?'Attivo':'Disattivato')+'</span><span>Registrato il '+fmt(c.reg)+'</span><button type="button" class="cli-bday" id="cliBday">'+(c.birth_date?'Nascita: '+fmt(c.birth_date):'Aggiungi data di nascita')+'</button></div></div></div>'+
         '<div class="menu">'+cliSezioni.map(s=>'<button class="mcard" data-sec="'+s.id+'"><span class="mi">'+s.icon+'</span><span class="lbl">'+s.label+'</span><span class="mgo">'+I.chevR+'</span></button>').join('')+'</div>'+
       '</div>';
     document.getElementById('back').onclick=()=>go('clienti');
@@ -1852,7 +1860,7 @@ window.caricaXLSX=(()=>{let attesa=null;return ()=>window.XLSX?Promise.resolve(w
   }
   function addMetrica(c,i){ window.CoachDB.addMeasure(c,metriche[i]); }
   function smoothPath(pts){ if(pts.length<2) return `M${pts[0].x},${pts[0].y}`; let d=`M${pts[0].x},${pts[0].y}`; for(let i=0;i<pts.length-1;i++){ const p0=pts[i-1]||pts[i], p1=pts[i], p2=pts[i+1], p3=pts[i+2]||p2; const c1x=p1.x+(p2.x-p0.x)/6, c1y=p1.y+(p2.y-p0.y)/6; const c2x=p2.x-(p3.x-p1.x)/6, c2y=p2.y-(p3.y-p1.y)/6; d+=` C${c1x.toFixed(1)},${c1y.toFixed(1)} ${c2x.toFixed(1)},${c2y.toFixed(1)} ${p2.x.toFixed(1)},${p2.y.toFixed(1)}`; } return d; }
-  function buildChart(data,{timeAxis=false}={}){ const W=320,H=150,L=40,R=12,T=12,B=26, pw=W-L-R, ph=H-T-B; const vals=data.map(d=>d.v); let mn=Math.min(...vals), mx=Math.max(...vals); if(mn===mx){ mn-=1; mx+=1; } const pad=(mx-mn)*0.15; mn-=pad; mx+=pad; const start=data[0].ts, duration=data.at(-1).ts-start; const X=i=> L + (data.length===1?pw/2:((timeAxis&&duration>0?(data[i].ts-start)/duration:i/(data.length-1))*pw)); const Y=v=> T + (1-(v-mn)/(mx-mn))*ph; const pts=data.map((d,i)=>({x:X(i),y:Y(d.v)})); const line=timeAxis?'M'+pts.map(p=>p.x.toFixed(1)+','+p.y.toFixed(1)).join(' L'):smoothPath(pts); const area=line+` L${pts[pts.length-1].x.toFixed(1)},${(T+ph).toFixed(1)} L${pts[0].x.toFixed(1)},${(T+ph).toFixed(1)} Z`; let grid=''; const NT=4; for(let k=0;k<=NT;k++){ const val=mn+(mx-mn)*k/NT, y=Y(val); grid+=`<line x1="${L}" y1="${y.toFixed(1)}" x2="${W-R}" y2="${y.toFixed(1)}" stroke="#e3e5e7" stroke-width="1"/><text x="${L-6}" y="${(y+3).toFixed(1)}" text-anchor="end" font-size="9" fill="#888d94" font-weight="700">${val.toFixed(1)}</text>`; } let xl=''; const step=data.length>6?2:1; data.forEach((d,i)=>{ if(timeAxis?i!==0&&i!==data.length-1:i%step!==0&&i!==data.length-1) return; xl+=`<text x="${X(i).toFixed(1)}" y="${H-8}" text-anchor="middle" font-size="9" fill="#888d94" font-weight="700">${d.l}</text>`; }); const dots=pts.map(p=>`<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3.5" fill="#12C7A2" stroke="#fff" stroke-width="1.5"/>`).join(''); return `<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block">${grid}<path class="ch-area" d="${area}" fill="rgba(var(--accent-rgb),.13)"/><path class="ch-line" pathLength="1" d="${line}" fill="none" stroke="#12C7A2" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>${dots}${xl}</svg>`; }
+  function buildChart(data,{timeAxis=false}={}){ const W=320,H=150,L=40,R=12,T=12,B=26, pw=W-L-R, ph=H-T-B; const vals=data.map(d=>d.v); let mn=Math.min(...vals), mx=Math.max(...vals); if(mn===mx){ mn-=1; mx+=1; } const pad=(mx-mn)*0.15; mn-=pad; mx+=pad; const start=data[0].ts, duration=data.at(-1).ts-start; const X=i=> L + (data.length===1?pw/2:((timeAxis&&duration>0?(data[i].ts-start)/duration:i/(data.length-1))*pw)); const Y=v=> T + (1-(v-mn)/(mx-mn))*ph; const pts=data.map((d,i)=>({x:X(i),y:Y(d.v)})); const line=timeAxis?'M'+pts.map(p=>p.x.toFixed(1)+','+p.y.toFixed(1)).join(' L'):smoothPath(pts); const area=line+` L${pts[pts.length-1].x.toFixed(1)},${(T+ph).toFixed(1)} L${pts[0].x.toFixed(1)},${(T+ph).toFixed(1)} Z`; let grid=''; const NT=4; for(let k=0;k<=NT;k++){ const val=mn+(mx-mn)*k/NT, y=Y(val); grid+=`<line x1="${L}" y1="${y.toFixed(1)}" x2="${W-R}" y2="${y.toFixed(1)}" stroke="var(--line-soft)" stroke-width="1"/><text x="${L-6}" y="${(y+3).toFixed(1)}" text-anchor="end" font-size="10" fill="var(--muted)">${val.toFixed(1)}</text>`; } let xl=''; const step=data.length>6?2:1; data.forEach((d,i)=>{ if(timeAxis?i!==0&&i!==data.length-1:i%step!==0&&i!==data.length-1) return; xl+=`<text x="${X(i).toFixed(1)}" y="${H-8}" text-anchor="${i===data.length-1&&i?'end':'middle'}" font-size="10" fill="var(--muted)">${d.l}</text>`; }); const dots=pts.map(p=>`<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3.5" fill="var(--accent)" stroke="var(--surface)" stroke-width="1.5"/>`).join(''); return `<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block">${grid}<path class="ch-area" d="${area}" fill="rgba(var(--accent-rgb),.13)"/><path class="ch-line" pathLength="1" d="${line}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>${dots}${xl}</svg>`; }
   const PL_SITES=[['petto','Petto'],['ascellare','Ascellare'],['tricipite','Tricipite'],['sottoscapolare','Sottoscapolare'],['addome','Addome'],['soprailiaca','Soprailiaca'],['coscia','Coscia']];
   function renderPliche(){ const c=document.getElementById('plicheCard'); if(!c) return; const used3 = plicheSex==='M' ? ['petto','addome','coscia'] : ['tricipite','soprailiaca','coscia']; const nomi3 = used3.map(k=>PL_SITES.find(s=>s[0]===k)[1]).join(', '); c.innerHTML=`<div class="pl-title">Massa grassa</div><div class="pl-sub">Confronto tra metodo a 3 e 7 pliche (Jackson-Pollock)</div><div class="pl-row2"><div class="pl-f"><label>Sesso</label><div class="pl-seg"><button class="${plicheSex==='M'?'on':''}" data-sex="M">Uomo</button><button class="${plicheSex==='F'?'on':''}" data-sex="F">Donna</button></div></div><div class="pl-f"><label>Età</label><input id="plAge" class="pl-in" type="number" inputmode="numeric" value="${plicheAge}"></div></div><div class="pl-grid">${PL_SITES.map(([k,lbl])=>`<div class="pl-site"><label>${lbl}${used3.includes(k)?' <span class="b3">3</span>':''}</label><div class="pl-mm"><input data-k="${k}" type="number" inputmode="decimal" value="${plicheVals[k]}"><span>mm</span></div></div>`).join('')}</div><div class="pl-out" id="plOut"></div>`; c.querySelectorAll('[data-sex]').forEach(b=> b.onclick=()=>{ plicheSex=b.dataset.sex; renderPliche(); }); document.getElementById('plAge').addEventListener('input', e=>{ plicheAge=+e.target.value||0; computeAndShow(); }); c.querySelectorAll('[data-k]').forEach(inp=> inp.addEventListener('input', e=>{ plicheVals[e.target.dataset.k]=+e.target.value||0; computeAndShow(); })); computeAndShow(); }
   function computeAndShow(){ const a=plicheAge, s=plicheSex, v=plicheVals; const sum7=v.petto+v.ascellare+v.tricipite+v.sottoscapolare+v.addome+v.soprailiaca+v.coscia; let sum3,bd3,bd7; if(s==='M'){ sum3=v.petto+v.addome+v.coscia; bd3=1.10938-0.0008267*sum3+0.0000016*sum3*sum3-0.0002574*a; bd7=1.112-0.00043499*sum7+0.00000055*sum7*sum7-0.00028826*a; } else { sum3=v.tricipite+v.soprailiaca+v.coscia; bd3=1.0994921-0.0009929*sum3+0.0000023*sum3*sum3-0.0001392*a; bd7=1.097-0.00046971*sum7+0.00000056*sum7*sum7-0.00012828*a; } const bf3=495/bd3-450, bf7=495/bd7-450, diff=Math.abs(bf3-bf7), avg=(bf3+bf7)/2; const out=document.getElementById('plOut'); if(!out) return; const ok = isFinite(bf3)&&isFinite(bf7)&&bf3>0&&bf7>0&&sum7>0&&a>0; out.innerHTML = ok ? `<div class="pl-cards"><div class="pl-card"><div class="pl-k">3 pliche</div><div class="pl-v">${bf3.toFixed(1)}%</div></div><div class="pl-card"><div class="pl-k">7 pliche</div><div class="pl-v">${bf7.toFixed(1)}%</div></div><div class="pl-card avg"><div class="pl-k">Media</div><div class="pl-v">${avg.toFixed(1)}%</div></div></div><div class="pl-cmp">Differenza tra i due metodi: <b>${diff.toFixed(1)}%</b>. Più i due valori sono vicini, più la stima è affidabile.</div>` : `<div class="pl-cmp">Inserisci le pliche (e l'età) per calcolare la massa grassa.</div>`; }
@@ -1902,7 +1910,7 @@ window.caricaXLSX=(()=>{let attesa=null;return ()=>window.XLSX?Promise.resolve(w
   function macroDonut(p,c,g){
     const kp=p*4, kc=c*4, kg=g*9, tot=kp+kc+kg, C=2*Math.PI*42;
     if(tot<=0) return '<svg viewBox="0 0 120 120" class="donut"><circle cx="60" cy="60" r="42" fill="none" stroke="var(--surface2)" stroke-width="16"/></svg>';
-    const segs=[['#5B8DEF',kp],['#E6B23A',kc],['#9B7BD4',kg]]; let off=0, arcs='';
+    const segs=[['var(--m-prot)',kp],['var(--m-carb)',kc],['var(--m-fat)',kg]]; let off=0, arcs='';
     segs.forEach(s=>{ const len=C*(s[1]/tot); arcs+='<circle cx="60" cy="60" r="42" fill="none" stroke="'+s[0]+'" stroke-width="16" stroke-dasharray="'+len+' '+(C-len)+'" stroke-dashoffset="'+(-off)+'" transform="rotate(-90 60 60)"/>'; off+=len; });
     return '<svg viewBox="0 0 120 120" class="donut">'+arcs+'</svg>';
   }
