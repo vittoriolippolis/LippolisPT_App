@@ -2,23 +2,38 @@
 <html lang="it">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#071D1A">
   <meta name="referrer" content="no-referrer">
   <title>Lippolis PT · Crea account</title>
-  <script src="installa-app.js?v=20261128-installa"></script>
+  <script src="installa-app.js?v=20261229-vetro"></script>
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=20261221">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600&family=Red+Hat+Display:wght@400;500;600&family=Red+Hat+Text:wght@400;500;600&display=swap" rel="stylesheet">
   <style>
-    *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;background:#edf5f2;color:#13211f;font:16px system-ui,sans-serif}
-    main{width:min(100%,460px);padding:clamp(22px,6vw,36px);border:1px solid #d4e2de;border-radius:24px;background:white;box-shadow:0 16px 40px #143d2f14}
-    .brand{font-weight:900;letter-spacing:.04em}.brand span{color:#087560}h1{margin:16px 0 6px;font-size:28px}
-    form{display:grid;gap:14px;margin-top:20px}form[hidden]{display:none}label{display:grid;gap:5px;font-weight:650;font-size:14px}
-    input{min-width:0;width:100%;padding:11px;border:1px solid #bfcfca;border-radius:10px;font:inherit}
-    button{padding:12px;border:0;border-radius:10px;background:#12c7a2;color:#05241d;font:800 16px system-ui;cursor:pointer}
-    button:disabled{opacity:.6}
-    .in-app{margin-top:16px;padding:14px;border-radius:14px;background:#e3f6f0;border:1px solid #b9e6d8}.in-app[hidden]{display:none}
-    .in-app p{margin:0 0 10px;color:#13211f}.in-app b{font-weight:600}
-    .in-app a{display:block;padding:12px;border-radius:10px;background:#12c7a2;color:#05241d;text-align:center;font-weight:600;text-decoration:none}
-    .in-app button{width:100%;margin-top:8px;background:transparent;border:1px solid #9fcfc1;font:500 15px system-ui;color:#13211f}
-    .in-app small{display:block;margin-top:8px;color:#425851;word-break:break-all}p{font-size:14px;color:#425851;line-height:1.5}a{color:#087560}
+    /* Versione 2.0 «Vetro»: foto LP in alto, campi su riquadro pieno. */
+    :root{color-scheme:dark; --disp:'Red Hat Display','Avenir Next',system-ui,sans-serif; --txt:'Red Hat Text','Avenir Next',system-ui,sans-serif;
+      --accent:#12C7A2; --on-accent:#042A22; --accent-ink:#67E9CF; --device:#071D1A; --surface:#112B28; --surface2:#0A1A19; --text:#F3F8F7; --muted:#A5C1BC; --line:rgba(255,255,255,.2); --line-soft:rgba(255,255,255,.1); --accent-soft:#11423A}
+    *{box-sizing:border-box} html{background:var(--device)} body{margin:0;min-height:100vh;min-height:100dvh;background:var(--device);color:var(--text);font:400 16px/1.45 var(--txt);-webkit-font-smoothing:antialiased} [hidden]{display:none!important}
+    body::before{content:"";position:absolute;z-index:0;top:0;left:50%;width:min(100%,560px);aspect-ratio:3/4;transform:translateX(-50%);background:linear-gradient(to bottom,rgba(7,29,26,.3),transparent 22%,transparent 42%,#071D1A 78%),url("img/vetro/lippolis-scuro.webp?v=20261229") center/cover no-repeat;pointer-events:none}
+    main{position:relative;z-index:1;width:min(100%,560px);margin:0 auto;padding:calc(24px + env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom))}
+    .brand{margin:0 8px;font:600 17px/1 Archivo,system-ui,sans-serif}.brand span{color:var(--accent-ink)}
+    h1{margin:min(74vw,430px) 8px 16px;font:600 clamp(42px,13vw,58px)/.98 var(--disp);letter-spacing:-.035em;max-width:9ch}
+    form{display:grid;gap:14px;padding:20px 16px 16px;border-radius:30px;background:var(--surface)}form[hidden]{display:none}label{display:grid;gap:7px;font-size:15px;font-weight:500}
+    input{min-width:0;width:100%;height:56px;padding:0 18px;border:1px solid var(--line-soft);border-radius:20px;outline:none;background:var(--surface2);color:var(--text);font:500 17px/1.2 var(--txt)}input:focus{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+    input:is(:-webkit-autofill,:-webkit-autofill:hover,:-webkit-autofill:focus){-webkit-text-fill-color:var(--text);transition:background-color 99999s}
+    button{min-height:62px;padding:0 22px;border:0;border-radius:31px;background:var(--accent);color:var(--on-accent);font:600 19px/1 var(--disp);box-shadow:inset 0 1px 0 rgba(255,255,255,.5);cursor:pointer;transition:transform .16s cubic-bezier(.22,1,.36,1)}button:active{transform:scale(.98)}button:disabled{opacity:.6}
+    :is(button,a):focus-visible{outline:2px solid var(--accent-ink);outline-offset:3px}
+    .in-app{margin:0 0 12px;padding:18px 16px 16px;border-radius:30px;background:var(--accent-soft)}.in-app[hidden]{display:none}
+    .in-app p{margin:0 2px 14px;color:var(--text);font-size:16px}.in-app b{font-weight:600}
+    .in-app a{display:grid;place-items:center;min-height:56px;border-radius:28px;background:var(--accent);color:var(--on-accent);font:600 18px/1 var(--disp);text-decoration:none}
+    .in-app button{width:100%;min-height:50px;margin-top:8px;border:1px solid var(--line);background:none;box-shadow:none;color:var(--text);font:600 15px/1 var(--txt)}
+    .in-app small{display:block;margin-top:10px;color:var(--muted);font-size:14px;word-break:break-all}.in-app small:empty{display:none}
+    p{margin:0 2px;color:var(--muted);font-size:15px;line-height:1.45}#inviteStatus{margin:14px 8px 0;color:var(--text);font-size:16px}#inviteStatus:empty{display:none}
+    main>a{display:grid;place-items:center;min-height:50px;margin-top:8px;color:var(--accent-ink);font-weight:500;text-decoration:none}
+    @media(min-width:900px){body::before{left:0;width:50%;height:100%;aspect-ratio:auto;transform:none;background:linear-gradient(to right,transparent 60%,#071D1A),url("img/vetro/lippolis-scuro.webp?v=20261229") center 34%/cover no-repeat}main{width:min(44%,560px);margin:0 6% 0 auto;padding-top:9vh}h1{margin-top:44px;max-width:none}}
+    @media(prefers-reduced-motion:reduce){button{transition:none}}
   </style>
 </head>
 <body>

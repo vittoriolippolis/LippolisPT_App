@@ -2,6 +2,7 @@
 html[data-natale]{
   --bg:#060E14; --device:#0B1822; --surface:#152734; --surface2:#0F1F2A;
   --line:#35505F; --line-soft:#2B414F; --text:#EDF4F6; --muted:#A5B7C0; --muted2:#8FA3AD;
+  --accent-soft:#1E3C4B!important; --tinta-pagina:#1B3644!important; --tinta2:#285060!important; --barra:linear-gradient(rgba(255,255,255,.13),rgba(255,255,255,.06)),#122633E6!important;
   --nt-luce:#FFC85C; --nt-neve:#F4FAFB; --nt-notte:#0B1822;
   --nt-coltre:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 358 20' preserveAspectRatio='none'%3E%3Cpath d='M7 8Q179 -4 351 8q6 4 0 8q-14 5 -30 0q-18 6 -40 1q-14 4 -34 0q-20 6 -44 0q-16 4 -36 0q-22 6 -42 0q-18 5 -40 0q-20 5 -38 0q-20 4 -40 -1q-6 -4 0 -8Z' fill='%23F4FAFB'/%3E%3C/svg%3E");
 }
@@ -25,38 +26,36 @@ html[data-natale] .phone:has(#ntLuci) .nt-neve.davanti{display:none;}
 .nt-lum{position:absolute; inset:0; width:100%; height:100%; pointer-events:none; overflow:visible; animation:nt-brilla 2.8s ease-in-out infinite;}
 .nt-lum-b{animation-delay:-1.4s;}
 @keyframes nt-brilla{0%,100%{opacity:1;}50%{opacity:.38;}}
-.nt-filo{position:relative; flex:none; z-index:2; height:0; width:100%; max-width:560px; margin:0 auto; pointer-events:none;}
+.nt-filo{position:absolute; z-index:13; top:calc(var(--su) - 1px); left:0; right:0; height:0; max-width:560px; margin:0 auto; pointer-events:none;}
 .nt-filo div{position:relative; flex:1;} .nt-filo div+div{display:none;}
 .nt-filo svg{position:absolute; top:-6px; left:0; width:100%; height:auto; overflow:visible;}
-html[data-natale] .phone .view{padding-top:20px;}
+html[data-natale] .phone .view{padding-top:calc(var(--su) + 24px);}
 html[data-natale] .logo{position:relative;}
 .nt-berretto{position:absolute; left:-8px; top:-7px; width:26px; transform:rotate(-14deg); pointer-events:none;} html[data-natale] .nt-berretto svg{display:block; width:100%; height:auto;}
 .nt-augurio{display:block; margin-top:4px; color:var(--nt-luce); font-weight:600;}
 
-/* allenamento di oggi */
-html[data-natale] .hero{background:#16303F; color:#fff; padding:20px 0 0; max-width:560px;}
-html[data-natale] .hero .htitle{padding:0 20px;}
-html[data-natale] .hero .hmeta{padding:0 20px; color:#D2E0E6; opacity:1; font-weight:500;}
+/* allenamento di oggi: la palestra innevata prende il posto della foto LP */
 .nt-scena{position:relative; display:block; -webkit-clip-path:inset(-40px 0 0 0); clip-path:inset(-40px 0 0 0);} .nt-scena>svg:first-child{display:block; width:100%; height:auto; overflow:visible;}
-html[data-natale] .hero .nt-scena{width:100%; margin-top:6px;}
-html[data-natale] .hero .htitle,html[data-natale] .hero .hmeta{position:relative; z-index:2;}
-html[data-natale] .hero.corto .hmeta{line-height:1.5;}
-html[data-natale] .hero.corto .nt-scena{margin-top:-60px;}
-html[data-natale] .hero .hbtn{position:relative; width:calc(100% - 32px); min-width:0; margin:-14px 16px 16px; background:#C62839; box-shadow:0 3px 0 #8E1826;}
-html[data-natale] .hero::after{content:""; position:absolute; left:0; right:0; bottom:0; height:62px; background:var(--nt-neve); z-index:0;}
-html[data-natale] .hero.completa{padding-bottom:0;} html[data-natale] .hero.completa::after{display:none;}
+html[data-natale] .phone .hero{--cielo:max(calc(var(--larg)*.531 + var(--su) + 26px),min(calc(var(--larg)*.92),calc(100vh - 392px))); --cielo:max(calc(var(--larg)*.531 + var(--su) + 26px),min(calc(var(--larg)*.92),calc(100dvh - 392px))); min-height:0; margin-top:calc(-24px - var(--su)); padding-top:calc(var(--cielo) + 2px);}
+html[data-natale] .hero-foto.innevata{aspect-ratio:auto; height:var(--cielo); overflow:hidden; background:linear-gradient(to bottom,var(--device),#16303F 74%); -webkit-mask-image:none; mask-image:none;}
+html[data-natale] .hero-foto.innevata::after{inset:auto 0 0; height:34px; background:linear-gradient(to bottom,transparent,var(--device));}
+html[data-natale] .hero-foto.innevata .nt-scena{position:absolute; left:0; right:0; bottom:0; -webkit-clip-path:none; clip-path:none;}
+html[data-natale] .phone .hero .hbtn{background:#C62839; color:#fff;}
+html[data-natale] .phone .hero .hbtn i{background:#fff; color:#C62839;}
 
-/* neve sul bordo delle card */
-html[data-natale] .program-weeks .upcard:first-child,html[data-natale] .card.open{position:relative;}
-html[data-natale] .program-weeks{padding-top:6px;}
-html[data-natale] .card.open{margin-top:16px;}
-html[data-natale] .program-weeks .upcard:first-child::before,html[data-natale] .card.open::before{content:""; position:absolute; left:4px; right:4px; top:-13px; height:20px; background:var(--nt-coltre) center/100% 100% no-repeat; pointer-events:none;}
+/* neve sul bordo dei riquadri */
+html[data-natale] .settimane,html[data-natale] .card.open{position:relative;}
+html[data-natale] .phone .settimane{margin-top:30px;}
+html[data-natale] .phone .card.open{margin-top:18px;}
+html[data-natale] .settimane::before,html[data-natale] .card.open::before{content:""; position:absolute; left:16px; right:16px; top:-12px; height:20px; background:var(--nt-coltre) center/100% 100% no-repeat; pointer-events:none;}
 
 /* luce dorata = fatto */
-html[data-natale] .ur-v{stroke:var(--nt-luce);}
-html[data-natale] .upcard.done .ur-n,html[data-natale] .upcard.done .ur-n svg{color:var(--nt-luce);}
-html[data-natale] .card.done{border-color:var(--nt-luce); background:color-mix(in srgb,var(--nt-luce) 9%,var(--surface));}
-html[data-natale] .card.done .chk,html[data-natale] .program-day.done .pd-index{background:var(--nt-luce); border-color:var(--nt-luce); color:var(--nt-notte);}
+html[data-natale] .phone .ur-v{stroke:var(--nt-luce);}
+html[data-natale] .phone .upcard.done .ur-bg{fill:var(--nt-luce); stroke:var(--nt-luce);}
+html[data-natale] .phone .upcard.done .ur-n,html[data-natale] .phone .upcard.done .ur-n svg{color:var(--nt-notte);}
+html[data-natale] .phone .card.done{background:color-mix(in srgb,var(--nt-luce) 15%,var(--surface));}
+html[data-natale] .phone .card.done.open{background:var(--surface); box-shadow:inset 0 0 0 1.5px var(--nt-luce);}
+html[data-natale] .phone .card.done .chk,html[data-natale] .phone .program-day.done .pd-index{background:var(--nt-luce); border-color:var(--nt-luce); color:var(--nt-notte);}
 
 /* filo di luci */
 .nt-luci{margin:0 0 4px;} .nt-luci svg{display:block; width:100%; max-width:560px; overflow:visible;}
@@ -64,15 +63,16 @@ html[data-natale] .progwrap .bar{display:none;}
 .nt-luce{fill:#152734; stroke:#5B7685; stroke-width:1.5;} .nt-luce.on{fill:var(--nt-luce); stroke:var(--nt-luce);}
 
 /* recupero */
-html[data-natale] .timerbar:not(.done){background:var(--nt-neve); color:var(--nt-notte);}
-html[data-natale] .timerbar:not(.done) .tb-b{background:#DCE8EC;}
+html[data-natale] .phone .timerbar:not(.done){--tinta-timer:var(--nt-neve); color:var(--nt-notte);}
+html[data-natale] .phone .timerbar:not(.done) .tb-label{color:#3F5561;}
+html[data-natale] .phone .timerbar:not(.done) .tb-b{background:#DCE8EC; color:var(--nt-notte);}
 .nt-fiocco{flex:0 0 40px; width:40px; height:40px; fill:none; stroke:currentColor; stroke-width:3.5; stroke-linecap:round;} .nt-fiocco g{transition:opacity .8s linear;}
 html[data-natale] .timerbar:has(.nt-fiocco) .tb-ring{display:none;}
 
 /* fine allenamento */
-html[data-natale] .riepilogo.festa{background:rgba(6,14,20,.9);}
-html[data-natale] .festa-card{padding-top:0;}
-html[data-natale] .festa-card::before{display:none;}
+html[data-natale] .phone .riepilogo.festa{background:rgba(6,14,20,.9);}
+html[data-natale] .phone .festa-card{padding-top:0;}
+html[data-natale] .phone .festa-card::before{display:none;}
 html[data-natale] .festa-card .nt-scena{display:block; width:calc(100% + 40px); margin:0 -20px 18px; padding-top:14px; background:#16303F;} html[data-natale] .festa-card .nt-scena .nt-lum{top:14px; height:calc(100% - 14px);}
 html[data-natale] .festa-cor i{width:6px; height:6px; border-radius:50%; background:#fff!important; opacity:.8;}
 .nt-frase{margin:0 0 12px; font-size:14px; line-height:1.45; color:var(--nt-luce);}
@@ -85,5 +85,9 @@ html[data-natale] .festa-cor i{width:6px; height:6px; border-radius:50%; backgro
   .nt-neve i{top:var(--y); animation:nt-sfuma 6s ease-in-out var(--r) infinite!important;}
   .nt-lum,.nt-fin.nuova,.nt-alone.nuova{animation:none!important;} .nt-fiocco g{transition:none;}
 }
-@media (max-width:389px){html[data-natale] .hero.corto .nt-scena{margin-top:-34px;}}
-@media (min-width:900px){.nt-filo{display:flex; max-width:none;} .nt-filo div+div{display:block;} .nt-filo svg{top:0;} html[data-natale] .topbar{background:var(--surface);}}
+@media (min-width:900px){
+  html[data-natale] .phone .hero{min-height:min(620px,calc(100dvh - 210px)); padding-top:var(--su);}
+  html[data-natale] .hero-foto.innevata{height:100%; -webkit-mask-image:linear-gradient(to right,transparent,#000 18%); mask-image:linear-gradient(to right,transparent,#000 18%);}
+  html[data-natale] .hero-foto.innevata .nt-scena{left:auto; right:var(--colonna); width:min(calc(100% - var(--colonna) - 60px),560px); bottom:24px;}
+  html[data-natale] .hero-foto.innevata::after{height:70px;}
+  .nt-filo{display:flex; max-width:none;} .nt-filo div+div{display:block;} .nt-filo svg{top:0;}}
