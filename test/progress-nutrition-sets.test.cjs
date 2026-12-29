@@ -68,7 +68,7 @@ test("foto: nomi con la posa, formato vecchio ancora letto, gruppi per caricamen
 test("consigli alimentari: tutti i giorni a fisarmonica con calorie e macro; recupero in barra; Altro più coprente", () => {
   assert.match(page, /data-nd-day="\$\{i\}"/);
   assert.match(page, /const giorni=assigned\.giorni\|\|\[\];/);
-  const { macroGiorno } = vm.runInNewContext(slice("  function macroGiorno(", "  function tortaMacro(") + "\n({macroGiorno})");
+  const { macroGiorno } = vm.runInNewContext(slice("  function macroGiorno(", "  function barraMacro(") + "\n({macroGiorno})");
   assert.deepEqual({ ...macroGiorno({ energia: "3001", proteine: "194", carboidrati: "358", grassi: "88" }) }, { kcal: 3001, p: 194, c: 358, f: 88 });
   assert.equal(macroGiorno({ proteine: "100", carboidrati: "100", grassi: "10" }).kcal, 890);
   assert.match(page, /class="tg-timer rec-bar"/);
